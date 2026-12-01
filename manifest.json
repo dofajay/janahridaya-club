@@ -1,0 +1,19 @@
+{
+  "name": "ജനഹൃദയ സൗഹൃദ കൂട്ടായ്മ",
+  "short_name": "ജനഹൃദയ",
+  "description": "ജനഹൃദയ സൗഹൃദ കൂട്ടായ്മ - അംബേദ്കർനഗർ, പന്നിവിഴ, അടൂർ",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0a2540",
+  "theme_color": "#0a2540",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "IMG_20261201_061425.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
+  ]
+}
