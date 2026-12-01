@@ -7,8 +7,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="ജനഹൃദയ കൂട്ടായ്മ" />
-  <link id="dynamicFavicon" rel="icon" href="" />
-  <link id="dynamicAppleIcon" rel="apple-touch-icon" href="" />
+  <link rel="manifest" href="manifest.json" />
+  <link id="dynamicFavicon" rel="icon" href="IMG_20261201_061425.jpg" />
+  <link id="dynamicAppleIcon" rel="apple-touch-icon" href="IMG_20261201_061425.jpg" />
   <title>ജനഹൃദയ സൗഹൃദ കൂട്ടായ്മ</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -145,20 +146,6 @@
       max-width: 680px;
       margin: 0 auto;
       padding: 14px;
-    }
-
-    .mode-banner {
-      background: var(--navy-soft);
-      color: var(--navy);
-      font-size: 12px;
-      padding: 8px 12px;
-      border-radius: 10px;
-      margin-bottom: 12px;
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      border: 1px solid #cbd5e1;
     }
 
     .section {
@@ -616,8 +603,6 @@
   </header>
 
   <main class="container">
-    <div id="modeBanner" class="mode-banner"></div>
-
     <!-- 1. HOME & COMMITTEE -->
     <section id="sec-home" class="section active">
       <div class="stats-grid">
@@ -782,6 +767,8 @@
   <div class="toast" id="toast"></div>
 
   <script>
+    const DEFAULT_LOGO = "IMG_20261201_061425.jpg";
+
     const FIREBASE_CONFIG = {
       apiKey: "AIzaSyAY-xPQ9RZW7gNL2R1iDMZ4wBFFX15ZR38",
       authDomain: "janahridaya-club.firebaseapp.com",
@@ -798,7 +785,7 @@
 
     let state = {
       settings: {
-        logoImage: "",
+        logoImage: DEFAULT_LOGO,
         about: "അംബേദ്കർനഗർ, പന്നിവിഴ, അടൂർ, പത്തനംതിട്ട, കേരളം ആസ്ഥാനമായി 2026-ൽ പ്രവർത്തനമാരംഭിച്ച ജനഹൃദയ സൗഹൃദ കൂട്ടായ്മയുടെ ഔദ്യോഗിക ആപ്പിലേക്ക് സ്വാഗതം.",
         place: "അംബേദ്കർനഗർ, പന്നിവിഴ, അടൂർ, പത്തനംതിട്ട, കേരളം",
         established: "2026",
@@ -826,12 +813,23 @@
 
       subscribeFirestore();
       renderAll();
+
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./sw.js").catch(err => console.log("SW:", err));
+        });
+      }
     }
 
     function subscribeFirestore() {
       db.collection("settings").doc("club_info").onSnapshot(doc => {
         if (doc.exists) {
-          state.settings = { ...state.settings, ...doc.data() };
+          const data = doc.data();
+          state.settings = {
+            ...state.settings,
+            ...data,
+            logoImage: data.logoImage || DEFAULT_LOGO
+          };
           renderAll();
         }
       }, err => console.error("Settings read error:", err));
@@ -879,7 +877,7 @@
     }
 
     function renderBrandAndLogo() {
-      const logo = state.settings.logoImage || "";
+      const logo = state.settings.logoImage || DEFAULT_LOGO;
       const headerLogo = document.getElementById("headerLogo");
       const heroLogo = document.getElementById("heroLogo");
 
@@ -1149,15 +1147,10 @@
       openModal("🏡 ക്ലബ്ബ് വിവരങ്ങളും ലോഗോയും", `
         <form onsubmit="saveClubForm(event)">
           <div class="form-group">
-            <label>ക്ലബ്ബിന്റെ ലോഗോ അപ്‌ലോഡ് ചെയ്യുക</label>
+            <label>ക്ലബ്ബിന്റെ ലോഗോ മാറ്റണമെങ്കിൽ പുതിയത് തിരഞ്ഞെടുക്കുക</label>
             <div class="logo-preview-wrap" id="logoPreviewBox">
-              ${s.logoImage
-                ? `<img src="${s.logoImage}" alt="Current Logo" />
-                   <div style="flex:1;font-size:12px;">നിലവിലുള്ള ലോഗോ
-                     <br><button type="button" class="btn btn-danger btn-sm" style="margin-top:4px;" onclick="removeLogoNow()">ലോഗോ നീക്കം ചെയ്യുക</button>
-                   </div>`
-                : `<div style="font-size:12px;color:var(--muted);">ഇതുവരെ ലോഗോ ചേർത്തിട്ടില്ല. താഴെ നിന്ന് നിങ്ങളുടെ ലോഗോ ഫയൽ തിരഞ്ഞെടുക്കുക.</div>`
-              }
+              <img src="${s.logoImage || DEFAULT_LOGO}" alt="Current Logo" />
+              <div style="flex:1;font-size:12px;">നിലവിലുള്ള ലോഗോ</div>
             </div>
             <input type="file" id="fLogoFile" accept="image/*" />
           </div>
@@ -1180,16 +1173,6 @@
           <button type="submit" class="btn btn-primary btn-block" id="clubSaveBtn">സേവ് ചെയ്യുക</button>
         </form>
       `);
-    }
-
-    async function removeLogoNow() {
-      try {
-        await saveClubSettings({ logoImage: "" });
-        closeModal();
-        showToast("ലോഗോ നീക്കം ചെയ്തു");
-      } catch (err) {
-        alert("പിശക്: " + err.message);
-      }
     }
 
     async function saveClubForm(e) {
