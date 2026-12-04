@@ -4,6 +4,9 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -22,10 +25,12 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Prepare web files
+      - name: Prepare web files and version
         run: |
           mkdir -p www
           find . -maxdepth 1 ! -name '.' ! -name '..' ! -name '.git' ! -name '.github' ! -name 'www' ! -name 'node_modules' ! -name 'android' ! -name 'package*.json' ! -name 'capacitor.config.*' ! -name 'README.md' -exec cp -r {} www/ \;
+          sed -i "s/__APP_VERSION_CODE__/${{ github.run_number }}/g" www/index.html
+          sed -i "s/__APP_VERSION_NAME__/1.0.${{ github.run_number }}/g" www/index.html
 
       - name: Setup Capacitor and Android
         run: |
@@ -34,6 +39,14 @@ jobs:
           if [ ! -f capacitor.config.json ] && [ ! -f capacitor.config.ts ]; then npx cap init "Janahridaya Club" com.janahridaya.club --web-dir www; fi
           if [ ! -d android ]; then npx cap add android; fi
           npx cap sync android
+          node -e '
+            const fs = require("fs");
+            const gPath = "android/app/build.gradle";
+            let g = fs.readFileSync(gPath, "utf8");
+            g = g.replace(/versionCode\s+\d+/, "versionCode ${{ github.run_number }}");
+            g = g.replace(/versionName\s+"[^"]*"/, "versionName \"1.0.${{ github.run_number }}\"");
+            fs.writeFileSync(gPath, g);
+          '
           node -e '
             const sharp = require("sharp");
             const fs = require("fs");
@@ -51,6 +64,15 @@ jobs:
           '
           if [ -f assets/logo.png ]; then npx capacitor-assets generate --android --iconBackgroundColor '#ffffff' --splashBackgroundColor '#0a2540'; fi
 
+      - name: Restore Debug Keystore (Optional)
+        env:
+          KEY_B64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEY_B64" ]; then
+            mkdir -p ~/.android
+            echo "$KEY_B64" | base64 -d > ~/.android/debug.keystore
+          fi
+
       - name: Build Debug APK
         run: |
           if [ -d "$ANDROID_HOME/cmdline-tools/latest/bin" ]; then yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null 2>&1 || true; fi
@@ -58,7 +80,25 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug
 
+      - name: Prepare Release APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk Janahridaya-Club.apk
+
       - name: Upload APK
         uses: actions/upload-artifact@v7
         with:
-          path: android/app/build/outputs/apk
+          name: Janahridaya-Club-v1.0.${{ github.run_number }}
+          path: Janahridaya-Club.apk
+
+      - name: Publish Public APK Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v1.0.${{ github.run_number }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" Janahridaya-Club.apk --clobber
+          else
+            gh release create "$TAG" Janahridaya-Club.apk \
+              --title "Janahridaya Club $TAG" \
+              --notes "പുതിയ അപ്‌ഡേറ്റ്: $TAG (Build #${{ github.run_number }})" \
+              --latest
+          fi
