@@ -6,15 +6,46 @@ const FAMOUS_QUOTES = [
 ];
 
 let balavediTab = "leaders";
+let bookStatusFilter = "all";
 let quoteIndex = 0;
 
-state.balavedi = state.balavedi || JSON.parse(localStorage.getItem("local_balavedi_v1") || "[]");
-state.members = state.members || JSON.parse(localStorage.getItem("local_members_v1") || "[]");
-state.customQuotes = state.customQuotes || JSON.parse(localStorage.getItem("local_quotes_v1") || "[]");
+window.state = window.state || {};
+state.balavedi = Array.isArray(state.balavedi)
+  ? state.balavedi
+  : JSON.parse(localStorage.getItem("local_balavedi_v1") || "[]");
+state.members = Array.isArray(state.members)
+  ? state.members
+  : JSON.parse(localStorage.getItem("local_members_v1") || "[]");
+state.customQuotes = Array.isArray(state.customQuotes)
+  ? state.customQuotes
+  : JSON.parse(localStorage.getItem("local_quotes_v1") || "[]");
+state.books = Array.isArray(state.books) ? state.books : [];
+
+function escSafe(str) {
+  if (typeof esc === "function") return esc(str);
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function uid() {
+  return "id_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
+}
 
 function persistLocal(col) {
   if (state[col]) {
     localStorage.setItem("local_" + col + "_v1", JSON.stringify(state[col]));
+  }
+}
+
+function notify(msg) {
+  if (typeof showToast === "function") {
+    showToast(msg);
+  } else {
+    console.log(msg);
   }
 }
 
@@ -36,7 +67,7 @@ function toggleTheme() {
 
 // 2. Main Menu Navigation (ബാലവേദി, ഗ്രന്ഥശാല, കണക്ട്, ക്വോട്ട്സ്)
 function switchMainSection(sec) {
-  ["balavedi", "library", "connect", "quotes"].forEach(id => {
+  ["balavedi", "library", "connect", "quotes"].forEach((id) => {
     const el = document.getElementById("sec-" + id);
     if (el) el.style.display = id === sec ? "block" : "none";
     const nav = document.getElementById("nav-" + id);
@@ -48,15 +79,22 @@ function switchMainSection(sec) {
 function setBalavediTab(tab, btn) {
   balavediTab = tab;
   if (btn && btn.parentElement) {
-    btn.parentElement.querySelectorAll(".pill-tab, button").forEach(b => b.classList.remove("active"));
+    btn.parentElement.querySelectorAll(".pill-tab, button").forEach((b) => b.classList.remove("active"));
     btn.classList.add("active");
   }
   const l1 = document.getElementById("bvLabel1");
   const l2 = document.getElementById("bvLabel2");
   if (l1 && l2) {
-    if (tab === "leaders") { l1.textContent = "ഭാരവാഹിയുടെ പേര് *"; l2.textContent = "പദവി / ഫോൺ"; }
-    else if (tab === "activities") { l1.textContent = "ആക്ടിവിറ്റിയുടെ പേര് *"; l2.textContent = "തീയതി / വിവരണം"; }
-    else { l1.textContent = "പഠന വിഷയം *"; l2.textContent = "ക്ലാസ് / കുറിപ്പ്"; }
+    if (tab === "leaders") {
+      l1.textContent = "ഭാരവാഹിയുടെ പേര് *";
+      l2.textContent = "പദവി / ഫോൺ";
+    } else if (tab === "activities") {
+      l1.textContent = "ആക്ടിവിറ്റിയുടെ പേര് *";
+      l2.textContent = "തീയതി / വിവരണം";
+    } else {
+      l1.textContent = "പഠന വിഷയം *";
+      l2.textContent = "ക്ലാസ് / കുറിപ്പ്";
+    }
   }
   renderBalavedi();
 }
@@ -69,36 +107,43 @@ async function addBalavediItem(e) {
   const detail = (detailEl?.value || "").trim();
   if (!title) return;
 
-  const obj = { tab: balavediTab, title, detail, createdAt: Date.now() };
-  await saveRecord("balavedi", obj);
+  const obj = { id: uid(), tab: balavediTab, title, detail, createdAt: Date.now() };
+  if (typeof saveRecord === "function") await saveRecord("balavedi", obj);
   state.balavedi = [obj, ...(state.balavedi || [])];
   persistLocal("balavedi");
 
   if (titleEl) titleEl.value = "";
   if (detailEl) detailEl.value = "";
-  showToast("ചേർത്തു!");
+  notify("ചേർത്തു!");
+  renderBalavedi();
+}
+
+function deleteBalavediItem(id) {
+  state.balavedi = (state.balavedi || []).filter((x) => x.id !== id);
+  persistLocal("balavedi");
   renderBalavedi();
 }
 
 function renderBalavedi() {
   const el = document.getElementById("balavediList");
   if (!el) return;
-  const items = (state.balavedi || []).filter(x => (x.tab || "leaders") === balavediTab);
+  const items = (state.balavedi || []).filter((x) => (x.tab || "leaders") === balavediTab);
   if (!items.length) {
     el.innerHTML = `<div class="empty-state">വിവരങ്ങൾ ചേർത്തിട്ടില്ല</div>`;
     return;
   }
-  el.innerHTML = items.map(x => `
-    <div class="item-card">
-      <div class="item-top">
+  el.innerHTML = items
+    .map(
+      (x) => `
+      <div class="list-item">
         <div>
-          <div class="item-name">${esc(x.title)}</div>
-          <div class="item-sub">${esc(x.detail || "")}</div>
+          <div class="item-title">${escSafe(x.title)}</div>
+          <div class="item-sub">${escSafe(x.detail || "")}</div>
         </div>
-        <button class="btn btn-danger btn-sm admin-only" onclick="removeRecord('balavedi','${esc(x.id || "")}')">🗑️</button>
-      </div>
-    </div>
-  `).join("");
+        <button type="button" class="btn-icon" onclick="deleteBalavediItem('${escSafe(x.id)}')" title="നീക്കം ചെയ്യുക">🗑️</button>
+      </div>`
+    )
+    .join("");
 }
 
 // 4. ക്ലബ് & ഭാരവാഹികൾ / കമ്മിറ്റി അംഗങ്ങൾ (WhatsApp & Instagram)
@@ -123,19 +168,26 @@ async function addMemberContact(e) {
   if (!name) return;
 
   const obj = {
+    id: uid(),
     name,
     whatsapp: (waEl?.value || "").trim(),
     instagram: (igEl?.value || "").trim(),
     createdAt: Date.now()
   };
-  await saveRecord("members", obj);
+  if (typeof saveRecord === "function") await saveRecord("members", obj);
   state.members = [obj, ...(state.members || [])];
   persistLocal("members");
 
   if (nameEl) nameEl.value = "";
   if (waEl) waEl.value = "";
   if (igEl) igEl.value = "";
-  showToast("അംഗത്തെ ചേർത്തു!");
+  notify("അംഗത്തെ ചേർത്തു!");
+  renderMembers();
+}
+
+function deleteMemberContact(id) {
+  state.members = (state.members || []).filter((m) => m.id !== id);
+  persistLocal("members");
   renderMembers();
 }
 
@@ -147,29 +199,30 @@ function renderMembers() {
     el.innerHTML = `<div class="empty-state">ഭാരവാഹികളുടെ വിവരങ്ങൾ ചേർത്തിട്ടില്ല</div>`;
     return;
   }
-  el.innerHTML = list.map(m => {
-    const wa = formatWaLink(m.whatsapp);
-    const ig = formatIgLink(m.instagram);
-    return `
-      <div class="item-card">
-        <div class="item-top">
-          <div class="item-name">👤 ${esc(m.name)}</div>
-          <button class="btn btn-danger btn-sm admin-only" onclick="removeRecord('members','${esc(m.id || "")}')">🗑️</button>
-        </div>
-        <div class="item-actions">
-          ${wa ? `<a class="btn btn-primary btn-sm" href="${esc(wa)}" target="_blank" rel="noopener">💬 WhatsApp</a>` : ""}
-          ${ig ? `<a class="btn btn-soft btn-sm" href="${esc(ig)}" target="_blank" rel="noopener">📸 Instagram</a>` : ""}
-        </div>
-      </div>
-    `;
-  }).join("");
+  el.innerHTML = list
+    .map((m) => {
+      const wa = formatWaLink(m.whatsapp);
+      const ig = formatIgLink(m.instagram);
+      return `
+        <div class="list-item">
+          <div>
+            <div class="item-title">👤 ${escSafe(m.name)}</div>
+            <div class="item-links">
+              ${wa ? `<a href="${escSafe(wa)}" target="_blank" rel="noopener">💬 WhatsApp</a>` : ""}
+              ${ig ? `<a href="${escSafe(ig)}" target="_blank" rel="noopener">📸 Instagram</a>` : ""}
+            </div>
+          </div>
+          <button type="button" class="btn-icon" onclick="deleteMemberContact('${escSafe(m.id)}')" title="നീക്കം ചെയ്യുക">🗑️</button>
+        </div>`;
+    })
+    .join("");
 }
 
-// 5. പ്രശസ്ത എഴുത്തുകാരുടെ Quotes (പരസ്യം പോലെ) + സ്വന്തം Quotes
+// 5. പ്രശസ്ത എഴുത്തുകാരുടെ Quotes + സ്വന്തം Quotes
 function getAllQuotes() {
   return [
     ...FAMOUS_QUOTES,
-    ...(state.customQuotes || []).map(q => ({
+    ...(state.customQuotes || []).map((q) => ({
       text: q.text,
       author: q.author || "ക്ലബ്",
       source: "നമ്മുടെ Quote",
@@ -181,7 +234,7 @@ function getAllQuotes() {
 function renderQuoteBanner() {
   const list = getAllQuotes();
   if (!list.length) return;
-  quoteIndex = quoteIndex % list.length;
+  quoteIndex = ((quoteIndex % list.length) + list.length) % list.length;
   const q = list[quoteIndex];
   const srcEl = document.getElementById("quoteSource");
   const txtEl = document.getElementById("quoteText");
@@ -204,14 +257,21 @@ async function addCustomQuote(e) {
   const author = (autEl?.value || "").trim();
   if (!text) return;
 
-  const obj = { text, author, createdAt: Date.now() };
-  await saveRecord("customQuotes", obj);
+  const obj = { id: uid(), text, author, createdAt: Date.now() };
+  if (typeof saveRecord === "function") await saveRecord("customQuotes", obj);
   state.customQuotes = [obj, ...(state.customQuotes || [])];
   persistLocal("customQuotes");
 
   if (txtEl) txtEl.value = "";
   if (autEl) autEl.value = "";
-  showToast("Quote ചേർത്തു!");
+  notify("Quote ചേർത്തു!");
+  renderQuotesList();
+  renderQuoteBanner();
+}
+
+function deleteCustomQuote(id) {
+  state.customQuotes = (state.customQuotes || []).filter((q) => q.id !== id);
+  persistLocal("customQuotes");
   renderQuotesList();
   renderQuoteBanner();
 }
@@ -224,22 +284,25 @@ function renderQuotesList() {
     el.innerHTML = `<div class="empty-state">സ്വന്തമായി Quotes ചേർത്തിട്ടില്ല</div>`;
     return;
   }
-  el.innerHTML = list.map(q => `
-    <div class="item-card">
-      <div class="item-name">“${esc(q.text)}”</div>
-      <div class="item-sub">— ${esc(q.author || "ക്ലബ്")}</div>
-      <div class="item-actions admin-only">
-        <button class="btn btn-danger btn-sm" onclick="removeRecord('customQuotes','${esc(q.id || "")}')">🗑️ നീക്കം</button>
-      </div>
-    </div>
-  `).join("");
+  el.innerHTML = list
+    .map(
+      (q) => `
+      <div class="list-item">
+        <div>
+          <div class="item-title">“${escSafe(q.text)}”</div>
+          <div class="item-sub">— ${escSafe(q.author || "ക്ലബ്")}</div>
+        </div>
+        <button type="button" class="btn-sm" onclick="deleteCustomQuote('${escSafe(q.id)}')">🗑️ നീക്കം</button>
+      </div>`
+    )
+    .join("");
 }
 
 // 6. ഗ്രന്ഥശാല (പുസ്തകങ്ങൾ, വായിച്ച ആളുകളുടെ പേര് & തീയതി)
 function setBookStatusFilter(status, btn) {
   bookStatusFilter = status;
-  if (btn) {
-    btn.parentElement.querySelectorAll(".pill-tab").forEach(b => b.classList.remove("active"));
+  if (btn && btn.parentElement) {
+    btn.parentElement.querySelectorAll(".pill-tab").forEach((b) => b.classList.remove("active"));
     btn.classList.add("active");
   }
   renderBooks();
@@ -249,27 +312,40 @@ function toggleBulkBookMode() {
   const s = document.getElementById("singleQuickBookForm");
   const b = document.getElementById("bulkQuickBookForm");
   const btn = document.getElementById("bulkToggleBtn");
+  if (!s || !b) return;
   const showBulk = b.style.display === "none";
   s.style.display = showBulk ? "none" : "block";
   b.style.display = showBulk ? "block" : "none";
-  btn.textContent = showBulk ? "✍️ ഒറ്റ പുസ്തകം ചേർക്കാൻ" : "📝 ഒന്നിച്ച് ചേർക്കാൻ";
+  if (btn) btn.textContent = showBulk ? "✍️ ഒറ്റ പുസ്തകം ചേർക്കാൻ" : "📝 ഒന്നിച്ച് ചേർക്കാൻ";
+}
+
+function upsertBook(book) {
+  const idx = state.books.findIndex((x) => x.id === book.id);
+  if (idx >= 0) {
+    state.books[idx] = { ...state.books[idx], ...book };
+  } else {
+    state.books = [book, ...state.books];
+  }
 }
 
 async function saveQuickBook(e) {
   e.preventDefault();
   const titleEl = document.getElementById("qbTitle");
-  const title = titleEl.value.trim();
+  const title = (titleEl?.value || "").trim();
   if (!title) return;
 
   const btn = document.getElementById("qbBtn");
-  btn.disabled = true;
-  btn.textContent = "ചേർക്കുന്നു...";
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "ചേർക്കുന്നു...";
+  }
   try {
-    await saveRecord("books", {
-      bookNo: document.getElementById("qbNo").value.trim(),
+    const newBook = {
+      id: uid(),
+      bookNo: (document.getElementById("qbNo")?.value || "").trim(),
       title,
-      author: document.getElementById("qbAuthor").value.trim(),
-      category: document.getElementById("qbCat").value,
+      author: (document.getElementById("qbAuthor")?.value || "").trim(),
+      category: document.getElementById("qbCat")?.value || "",
       status: "available",
       issuedTo: "",
       issuedDate: "",
@@ -277,40 +353,54 @@ async function saveQuickBook(e) {
       notes: "",
       image: "",
       createdAt: Date.now()
-    });
+    };
+
+    if (typeof saveRecord === "function") await saveRecord("books", newBook);
+    upsertBook(newBook);
+
     titleEl.value = "";
-    document.getElementById("qbAuthor").value = "";
-    document.getElementById("qbNo").value = "";
+    const noEl = document.getElementById("qbNo");
+    const authorEl = document.getElementById("qbAuthor");
+    if (noEl) noEl.value = "";
+    if (authorEl) authorEl.value = "";
     titleEl.focus();
-    showToast("പുസ്തകം ചേർത്തു!");
+
+    notify("പുസ്തകം ചേർത്തു!");
+    renderBooks();
   } catch (err) {
     alert("പിശക്: " + err.message);
   } finally {
-    btn.disabled = false;
-    btn.textContent = "➕ ചേർക്കുക";
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "➕ ചേർക്കുക";
+    }
   }
 }
 
 async function saveBulkBooks() {
   const txtEl = document.getElementById("bulkBookText");
-  const lines = txtEl.value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const lines = (txtEl?.value || "")
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
   if (!lines.length) {
     alert("പുസ്തകങ്ങളുടെ പേരുകൾ ടൈപ്പ് ചെയ്യുക.");
     return;
   }
 
   const btn = document.getElementById("bulkBookBtn");
-  btn.disabled = true;
-  btn.textContent = "ചേർക്കുന്നു...";
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "ചേർക്കുന്നു...";
+  }
   try {
     const batchLines = lines.slice(0, 400);
-    const cat = document.getElementById("bulkBookCat").value;
+    const cat = document.getElementById("bulkBookCat")?.value || "";
     const now = Date.now();
-    const batch = db.batch();
-
-    batchLines.forEach((line, idx) => {
+    const docs = batchLines.map((line, idx) => {
       const p = line.split(/\s+-\s+/);
-      batch.set(db.collection("books").doc(), {
+      return {
+        id: uid(),
         bookNo: "",
         title: p[0].trim(),
         author: p.length > 1 ? p.slice(1).join(" - ").trim() : "",
@@ -322,29 +412,43 @@ async function saveBulkBooks() {
         notes: "",
         image: "",
         createdAt: now + idx
-      });
+      };
     });
 
-    await batch.commit();
+    if (typeof db !== "undefined" && db.batch) {
+      const batch = db.batch();
+      docs.forEach((d) => batch.set(db.collection("books").doc(d.id), d));
+      await batch.commit();
+    } else if (typeof saveRecord === "function") {
+      for (const d of docs) await saveRecord("books", d);
+    }
+
+    docs.forEach(upsertBook);
     txtEl.value = "";
     toggleBulkBookMode();
-    showToast(`${batchLines.length} പുസ്തകങ്ങൾ ചേർത്തു!`);
+    notify(`${batchLines.length} പുസ്തകങ്ങൾ ചേർത്തു!`);
+    renderBooks();
   } catch (err) {
     alert("പിശക്: " + err.message);
   } finally {
-    btn.disabled = false;
-    btn.textContent = "✅ എല്ലാം ചേർക്കുക";
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "✅ എല്ലാം ചേർക്കുക";
+    }
   }
 }
 
 function renderBooks() {
   const all = state.books || [];
-  const avail = all.filter(b => b.status !== "issued").length;
-  const issued = all.filter(b => b.status === "issued").length;
+  const avail = all.filter((b) => b.status !== "issued").length;
+  const issued = all.filter((b) => b.status === "issued").length;
 
-  document.getElementById("bookTotalCount").textContent = all.length;
-  document.getElementById("bookAvailCount").textContent = avail;
-  document.getElementById("bookIssuedCount").textContent = issued;
+  const totalEl = document.getElementById("bookTotalCount");
+  const availEl = document.getElementById("bookAvailCount");
+  const issuedEl = document.getElementById("bookIssuedCount");
+  if (totalEl) totalEl.textContent = all.length;
+  if (availEl) availEl.textContent = avail;
+  if (issuedEl) issuedEl.textContent = issued;
 
   const bc = document.getElementById("balavediBookCount");
   if (bc) {
@@ -353,17 +457,16 @@ function renderBooks() {
       : "കയ്യിലുള്ള പുസ്തകങ്ങളുടെ ലിസ്റ്റ് കാണുക →";
   }
 
-  const q = (document.getElementById("bookSearch").value || "").trim().toLowerCase();
-  const cat = document.getElementById("bookCatFilter").value;
+  const q = (document.getElementById("bookSearch")?.value || "").trim().toLowerCase();
+  const cat = document.getElementById("bookCatFilter")?.value || "";
 
   const filtered = [...all]
-    .filter(b => {
+    .filter((b) => {
       const statusOk =
         bookStatusFilter === "all" ||
         (bookStatusFilter === "readers"
-          ? (b.status === "issued" || (Array.isArray(b.readersHistory) && b.readersHistory.length > 0))
+          ? b.status === "issued" || (Array.isArray(b.readersHistory) && b.readersHistory.length > 0)
           : (b.status === "issued" ? "issued" : "available") === bookStatusFilter);
-
       const catOk = !cat || b.category === cat;
       const queryOk =
         !q ||
@@ -371,79 +474,90 @@ function renderBooks() {
         (b.author || "").toLowerCase().includes(q) ||
         (b.bookNo || "").toLowerCase().includes(q) ||
         (b.issuedTo || "").toLowerCase().includes(q);
-
       return statusOk && catOk && queryOk;
     })
     .sort((a, b) => (a.bookNo || a.title || "").localeCompare(b.bookNo || b.title || "", "ml", { numeric: true }));
 
   const el = document.getElementById("booksList");
+  if (!el) return;
   if (!filtered.length) {
     el.innerHTML = `<div class="empty-state">${all.length ? "ഫിൽട്ടറിന് അനുയോജ്യമായ പുസ്തകങ്ങൾ ഇല്ല" : "പുസ്തകങ്ങൾ ചേർത്തിട്ടില്ല"}</div>`;
     return;
   }
 
-  el.innerHTML = filtered.map(b => {
-    const isIss = b.status === "issued";
-    const history = Array.isArray(b.readersHistory) ? b.readersHistory : [];
-    return `
-      <div class="item-card">
-        <div class="item-top">
-          <div>
-            <div class="item-name">${b.bookNo ? `#${esc(b.bookNo)} ` : ""}${esc(b.title)}</div>
-            <div class="item-sub">${b.author ? `✍️ ${esc(b.author)}` : "-"} • 📚 ${esc(b.category || "")}</div>
+  el.innerHTML = filtered
+    .map((b) => {
+      const isIss = b.status === "issued";
+      const history = Array.isArray(b.readersHistory) ? b.readersHistory : [];
+      return `
+        <div class="book-card">
+          <div class="book-title">${b.bookNo ? `#${escSafe(b.bookNo)} ` : ""}${escSafe(b.title)}</div>
+          <div class="book-meta">${b.author ? `✍️ ${escSafe(b.author)}` : "-"} • 📚 ${escSafe(b.category || "")}</div>
+          <div class="book-status">${isIss ? "📖 വായനയിൽ" : "✅ കയ്യിലുണ്ട്"}</div>
+          ${isIss && b.issuedTo ? `<div class="book-reader">👤 വായിക്കുന്നത്: ${escSafe(b.issuedTo)} ${b.issuedDate ? `(${escSafe(b.issuedDate)})` : ""}</div>` : ""}
+          ${history.length ? `<div class="book-history">🕒 വായിച്ചവർ: ${history.map((h) => `${escSafe(h.name)}${h.date ? ` (${escSafe(h.date)})` : ""}`).join(", ")}</div>` : ""}
+          ${b.image ? `<img src="${escSafe(b.image)}" alt="${escSafe(b.title)}" class="book-img" />` : ""}
+          <div class="book-actions">
+            ${
+              isIss
+                ? `<button type="button" class="btn-sm" onclick="returnBook('${escSafe(b.id)}')">✅ തിരികെ ലഭിച്ചു</button>`
+                : `<button type="button" class="btn-sm" onclick="openBookIssueModal('${escSafe(b.id)}')">📖 വായനയ്ക്ക് നൽകുക</button>`
+            }
+            <button type="button" class="btn-sm" onclick="openBookModal('${escSafe(b.id)}')">✏️ എഡിറ്റ്</button>
+            <button type="button" class="btn-sm" onclick="deleteBook('${escSafe(b.id)}')">🗑️ നീക്കം</button>
           </div>
-          <span class="badge ${isIss ? "badge-gold" : "badge-green"}">${isIss ? "📖 വായനയിൽ" : "✅ കയ്യിലുണ്ട്"}</span>
-        </div>
-        ${isIss && b.issuedTo ? `<div style="margin-top:6px;font-size:12px;color:#b45309;font-weight:600;">👤 വായിക്കുന്നത്: ${esc(b.issuedTo)} ${b.issuedDate ? `(${esc(b.issuedDate)})` : ""}</div>` : ""}
-        ${history.length ? `<div style="margin-top:6px;font-size:12px;opacity:0.85;">🕒 വായിച്ചവർ: ${history.map(h => `${esc(h.name)}${h.date ? ` (${esc(h.date)})` : ""}`).join(", ")}</div>` : ""}
-        ${b.image ? `<img src="${safeUrl(b.image)}" class="item-thumb" onclick="viewItemPhoto('books','${esc(b.id)}')" />` : ""}
-        <div class="item-actions admin-only" style="width:100%;">
-          ${isIss
-            ? `<button class="btn btn-primary btn-sm" onclick="returnBook('${esc(b.id)}')">✅ തിരികെ ലഭിച്ചു</button>`
-            : `<button class="btn btn-primary btn-sm" onclick="openBookIssueModal('${esc(b.id)}')">📖 വായനയ്ക്ക് നൽകുക</button>`
-          }
-          <button class="btn btn-soft btn-sm" onclick="openBookModal('${esc(b.id)}')">✏️ എഡിറ്റ്</button>
-          <button class="btn btn-danger btn-sm" onclick="removeRecord('books','${esc(b.id)}')">🗑️ നീക്കം</button>
-        </div>
-      </div>
-    `;
-  }).join("");
+        </div>`;
+    })
+    .join("");
 }
 
 function openBookModal(id = "") {
-  const item = id ? state.books.find(x => x.id === id) || {} : {};
+  if (typeof openModal !== "function") return;
+  const item = id ? state.books.find((x) => x.id === id) || {} : {};
+  const cats = ["കഥ", "കവിത", "നോവൽ", "ബാലസാഹിത്യം", "വൈജ്ഞാനികം", "ജീവചരിത്രം", "മറ്റുള്ളവ"];
+  const catOptions = cats
+    .map((c) => `<option value="${escSafe(c)}" ${item.category === c ? "selected" : ""}>${escSafe(c)}</option>`)
+    .join("");
+
   openModal(
     id ? "✏️ പുസ്തകം എഡിറ്റ്" : "➕ പുതിയ പുസ്തകം",
     `
-      <form onsubmit="saveBookForm(event,'${esc(id)}')">
-        <div class="form-group"><label>നമ്പർ</label><input type="text" id="bNo" value="${esc(item.bookNo || "")}" /></div>
-        <div class="form-group"><label>പേര് *</label><input type="text" id="bTitle" value="${esc(item.title || "")}" required /></div>
-        <div class="form-group"><label>എഴുത്തുകാരൻ</label><input type="text" id="bAuthor" value="${esc(item.author || "")}" /></div>
-        <div class="form-group">
-          <label>വിഭാഗം</label>
-          <select id="bCat">
-            ${BOOK_CATS.map(c => `<option value="${esc(c)}" ${item.category === c ? "selected" : ""}>${esc(c)}</option>`).join("")}
-          </select>
-        </div>
-        <div class="form-group"><label>ഫോട്ടോ</label><input type="file" id="bImg" accept="image/*" /></div>
-        <button type="submit" class="btn btn-primary btn-block" id="bookSaveBtn">സേവ് ചെയ്യുക</button>
-      </form>
-    `
+      <form onsubmit="saveBookForm(event, '${escSafe(id)}')">
+        <label>നമ്പർ
+          <input type="text" id="bNo" value="${escSafe(item.bookNo || "")}" />
+        </label>
+        <label>പേര് *
+          <input type="text" id="bTitle" value="${escSafe(item.title || "")}" required />
+        </label>
+        <label>എഴുത്തുകാരൻ
+          <input type="text" id="bAuthor" value="${escSafe(item.author || "")}" />
+        </label>
+        <label>വിഭാഗം
+          <select id="bCat">${catOptions}</select>
+        </label>
+        <label>ഫോട്ടോ
+          <input type="file" id="bImg" accept="image/*" />
+        </label>
+        <button type="submit" id="bookSaveBtn">സേവ് ചെയ്യുക</button>
+      </form>`
   );
 }
 
 async function saveBookForm(e, id) {
   e.preventDefault();
   const btn = document.getElementById("bookSaveBtn");
-  btn.disabled = true;
-  btn.textContent = "സേവ് ചെയ്യുന്നു...";
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "സേവ് ചെയ്യുന്നു...";
+  }
   try {
-    const old = id ? state.books.find(x => x.id === id) || {} : {};
+    const old = id ? state.books.find((x) => x.id === id) || {} : {};
     const obj = {
-      bookNo: document.getElementById("bNo").value.trim(),
-      title: document.getElementById("bTitle").value.trim(),
-      author: document.getElementById("bAuthor").value.trim(),
-      category: document.getElementById("bCat").value,
+      id: id || uid(),
+      bookNo: (document.getElementById("bNo")?.value || "").trim(),
+      title: (document.getElementById("bTitle")?.value || "").trim(),
+      author: (document.getElementById("bAuthor")?.value || "").trim(),
+      category: document.getElementById("bCat")?.value || "",
       status: old.status || "available",
       issuedTo: old.issuedTo || "",
       issuedDate: old.issuedDate || "",
@@ -451,31 +565,45 @@ async function saveBookForm(e, id) {
       image: old.image || "",
       createdAt: old.createdAt || Date.now()
     };
-    const f = document.getElementById("bImg").files[0];
-    if (f) obj.image = await compressImage(f, 600, 0.72, false);
-    if (id) obj.id = id;
-    await saveRecord("books", obj);
-    closeModal();
-    showToast("സേവ് ചെയ്തു!");
+
+    const f = document.getElementById("bImg")?.files?.[0];
+    if (f && typeof compressImage === "function") {
+      obj.image = await compressImage(f, 600, 0.72, false);
+    }
+
+    if (typeof saveRecord === "function") await saveRecord("books", obj);
+    upsertBook(obj);
+
+    if (typeof closeModal === "function") closeModal();
+    notify("സേവ് ചെയ്തു!");
+    renderBooks();
   } catch (err) {
     alert("പിശക്: " + err.message);
-    btn.disabled = false;
-    btn.textContent = "സേവ് ചെയ്യുക";
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "സേവ് ചെയ്യുക";
+    }
   }
 }
 
 function openBookIssueModal(id) {
-  const b = state.books.find(x => x.id === id);
+  if (typeof openModal !== "function") return;
+  const b = state.books.find((x) => x.id === id);
   if (!b) return;
+  const today = new Date().toISOString().slice(0, 10);
+
   openModal(
-    "📖 പുസ്തകം നൽകുക",
+    `📖 പുസ്തകം നൽകുക — ${escSafe(b.title)}`,
     `
-      <form onsubmit="submitBookIssue(event,'${esc(id)}')">
-        <div class="form-group"><label>വായിക്കുന്ന ആളുടെ പേര് *</label><input type="text" id="issName" required /></div>
-        <div class="form-group"><label>തീയതി</label><input type="date" id="issDate" value="${new Date().toISOString().slice(0, 10)}" /></div>
-        <button type="submit" class="btn btn-primary btn-block" id="bookIssueBtn">നൽകുക</button>
-      </form>
-    `
+      <form onsubmit="submitBookIssue(event, '${escSafe(id)}')">
+        <label>വായിക്കുന്ന ആളുടെ പേര് *
+          <input type="text" id="issName" required />
+        </label>
+        <label>തീയതി
+          <input type="date" id="issDate" value="${today}" />
+        </label>
+        <button type="submit" id="bookIssueBtn">നൽകുക</button>
+      </form>`
   );
 }
 
@@ -487,21 +615,21 @@ async function submitBookIssue(e, id) {
     btn.textContent = "നൽകുന്നു...";
   }
   try {
-    const cur = state.books.find(x => x.id === id) || {};
-    const name = document.getElementById("issName").value.trim();
-    const date = document.getElementById("issDate").value;
-    const history = Array.isArray(cur.readersHistory) ? [...cur.readersHistory] : [];
-    if (name) history.unshift({ name, date });
+    const cur = state.books.find((x) => x.id === id) || {};
+    const name = (document.getElementById("issName")?.value || "").trim();
+    const date = document.getElementById("issDate")?.value || new Date().toISOString().slice(0, 10);
+    if (!name) return;
 
-    await saveRecord("books", {
-      id,
-      status: "issued",
-      issuedTo: name,
-      issuedDate: date,
-      readersHistory: history
-    });
-    closeModal();
-    showToast("നൽകി!");
+    const history = Array.isArray(cur.readersHistory) ? [...cur.readersHistory] : [];
+    history.unshift({ name, date });
+    const updated = { id, status: "issued", issuedTo: name, issuedDate: date, readersHistory: history };
+
+    if (typeof saveRecord === "function") await saveRecord("books", updated);
+    upsertBook(updated);
+
+    if (typeof closeModal === "function") closeModal();
+    notify("നൽകി!");
+    renderBooks();
   } catch (err) {
     alert("പിശക്: " + err.message);
     if (btn) {
@@ -514,13 +642,25 @@ async function submitBookIssue(e, id) {
 async function returnBook(id) {
   if (!confirm("തിരികെ ലഭിച്ചതായി രേഖപ്പെടുത്തണോ?")) return;
   try {
-    await saveRecord("books", {
-      id,
-      status: "available",
-      issuedTo: "",
-      issuedDate: ""
-    });
-    showToast("തിരികെ ലഭിച്ചു!");
+    const updated = { id, status: "available", issuedTo: "", issuedDate: "" };
+    if (typeof saveRecord === "function") await saveRecord("books", updated);
+    upsertBook(updated);
+    notify("തിരികെ ലഭിച്ചു!");
+    renderBooks();
+  } catch (err) {
+    alert("പിശക്: " + err.message);
+  }
+}
+
+async function deleteBook(id) {
+  if (!confirm("ഈ പുസ്തകം നീക്കം ചെയ്യണോ?")) return;
+  try {
+    if (typeof db !== "undefined" && db.collection) {
+      await db.collection("books").doc(id).delete();
+    }
+    state.books = (state.books || []).filter((b) => b.id !== id);
+    notify("നീക്കം ചെയ്തു!");
+    renderBooks();
   } catch (err) {
     alert("പിശക്: " + err.message);
   }
@@ -532,4 +672,5 @@ renderQuoteBanner();
 renderQuotesList();
 renderBalavedi();
 renderMembers();
+renderBooks();
 setInterval(nextQuote, 8000);
