@@ -1,66 +1,535 @@
-function setBookStatusFilter(status, btn) {
-  bookStatusFilter = status;
-  if (btn) { btn.parentElement.querySelectorAll(".pill-tab").forEach(b => b.classList.remove("active")); btn.classList.add("active"); }
-  renderBooks();
+const FAMOUS_QUOTES = [
+  { text: "വായന മനുഷ്യനെ പൂർണ്ണനാക്കുന്നു.", author: "ഫ്രാൻസിസ് ബേക്കൺ", source: "പ്രശസ്ത എഴുത്തുകാർ" },
+  { text: "പുസ്തകങ്ങൾ തുറക്കുന്ന വാതിലുകളിലൂടെ ലോകം മുഴുവൻ കാണാം.", author: "എം.ടി. വാസുദേവൻ നായർ", source: "പ്രശസ്ത എഴുത്തുകാർ" },
+  { text: "വായിക്കുന്നവൻ ആയിരം ജീവിതങ്ങൾ ജീവിക്കുന്നു.", author: "ജോർജ്ജ് ആർ.ആർ. മാർട്ടിൻ", source: "പ്രശസ്ത എഴുത്തുകാർ" },
+  { text: "നല്ല പുസ്തകങ്ങൾ നല്ല സുഹൃത്തുക്കളാണ്.", author: "എ.പി.ജെ. അബ്ദുൾ കലാം", source: "പ്രശസ്ത എഴുത്തുകാർ" }
+];
+
+let balavediTab = "leaders";
+let quoteIndex = 0;
+
+state.balavedi = state.balavedi || JSON.parse(localStorage.getItem("local_balavedi_v1") || "[]");
+state.members = state.members || JSON.parse(localStorage.getItem("local_members_v1") || "[]");
+state.customQuotes = state.customQuotes || JSON.parse(localStorage.getItem("local_quotes_v1") || "[]");
+
+function persistLocal(col) {
+  if (state[col]) {
+    localStorage.setItem("local_" + col + "_v1", JSON.stringify(state[col]));
+  }
 }
-function toggleBulkBookMode() {
-  const s = document.getElementById("singleQuickBookForm"), b = document.getElementById("bulkQuickBookForm"), btn = document.getElementById("bulkToggleBtn");
-  const showBulk = b.style.display === "none";
-  s.style.display = showBulk ? "none" : "block"; b.style.display = showBulk ? "block" : "none";
-  btn.textContent = showBulk ? "✍️ ഒറ്റ പുസ്തകം ചേർക്കാൻ" : "📝 ഒന്നിച്ച് ചേർക്കാൻ";
+
+// 1. Dark / Light Theme
+function applyAppTheme(theme) {
+  const isDark = theme === "dark";
+  document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
+  document.body.classList.toggle("dark-mode", isDark);
+  document.body.classList.toggle("dark", isDark);
+  localStorage.setItem("app_theme", isDark ? "dark" : "light");
+  const btn = document.getElementById("themeToggleBtn");
+  if (btn) btn.textContent = isDark ? "☀️ Light" : "🌙 Dark";
 }
-async function saveQuickBook(e) {
+
+function toggleTheme() {
+  const cur = localStorage.getItem("app_theme") || "light";
+  applyAppTheme(cur === "dark" ? "light" : "dark");
+}
+
+// 2. Main Menu Navigation (ബാലവേദി, ഗ്രന്ഥശാല, കണക്ട്, ക്വോട്ട്സ്)
+function switchMainSection(sec) {
+  ["balavedi", "library", "connect", "quotes"].forEach(id => {
+    const el = document.getElementById("sec-" + id);
+    if (el) el.style.display = id === sec ? "block" : "none";
+    const nav = document.getElementById("nav-" + id);
+    if (nav) nav.classList.toggle("active", id === sec);
+  });
+}
+
+// 3. ബാലവേദി (ഭാരവാഹികൾ, ആക്ടിവിറ്റികൾ, പഠനം)
+function setBalavediTab(tab, btn) {
+  balavediTab = tab;
+  if (btn && btn.parentElement) {
+    btn.parentElement.querySelectorAll(".pill-tab, button").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+  }
+  const l1 = document.getElementById("bvLabel1");
+  const l2 = document.getElementById("bvLabel2");
+  if (l1 && l2) {
+    if (tab === "leaders") { l1.textContent = "ഭാരവാഹിയുടെ പേര് *"; l2.textContent = "പദവി / ഫോൺ"; }
+    else if (tab === "activities") { l1.textContent = "ആക്ടിവിറ്റിയുടെ പേര് *"; l2.textContent = "തീയതി / വിവരണം"; }
+    else { l1.textContent = "പഠന വിഷയം *"; l2.textContent = "ക്ലാസ് / കുറിപ്പ്"; }
+  }
+  renderBalavedi();
+}
+
+async function addBalavediItem(e) {
   e.preventDefault();
-  const titleEl = document.getElementById("qbTitle"), title = titleEl.value.trim(); if (!title) return;
-  const btn = document.getElementById("qbBtn"); btn.disabled = true; btn.textContent = "ചേർക്കുന്നു...";
-  try {
-    await saveRecord("books", { bookNo: document.getElementById("qbNo").value.trim(), title, author: document.getElementById("qbAuthor").value.trim(), category: document.getElementById("qbCat").value, status: "available", issuedTo: "", issuedDate: "", notes: "", image: "", createdAt: Date.now() });
-    titleEl.value = ""; document.getElementById("qbAuthor").value = ""; document.getElementById("qbNo").value = ""; titleEl.focus();
-    showToast("പുസ്തകം ചേർത്തു!");
-  } catch (err) { alert("പിശക്: " + err.message); } finally { btn.disabled = false; btn.textContent = "➕ ചേർക്കുക"; }
+  const titleEl = document.getElementById("bvTitle");
+  const detailEl = document.getElementById("bvDetail");
+  const title = (titleEl?.value || "").trim();
+  const detail = (detailEl?.value || "").trim();
+  if (!title) return;
+
+  const obj = { tab: balavediTab, title, detail, createdAt: Date.now() };
+  await saveRecord("balavedi", obj);
+  state.balavedi = [obj, ...(state.balavedi || [])];
+  persistLocal("balavedi");
+
+  if (titleEl) titleEl.value = "";
+  if (detailEl) detailEl.value = "";
+  showToast("ചേർത്തു!");
+  renderBalavedi();
 }
-async function saveBulkBooks() {
-  const txtEl = document.getElementById("bulkBookText"), lines = txtEl.value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-  if (!lines.length) { alert("പുസ്തകങ്ങളുടെ പേരുകൾ ടൈപ്പ് ചെയ്യുക."); return; }
-  const btn = document.getElementById("bulkBookBtn"); btn.disabled = true; btn.textContent = "ചേർക്കുന്നു...";
-  try {
-    const cat = document.getElementById("bulkBookCat").value, now = Date.now(), batch = db.batch();
-    lines.slice(0, 400).forEach((line, idx) => {
-      const p = line.split(/\s+-\s+/);
-      batch.set(db.collection("books").doc(), { bookNo: "", title: p[0].trim(), author: p.length > 1 ? p.slice(1).join(" - ").trim() : "", category: cat, status: "available", issuedTo: "", issuedDate: "", notes: "", image: "", createdAt: now + idx });
-    });
-    await batch.commit(); txtEl.value = ""; toggleBulkBookMode(); showToast(`${lines.length} പുസ്തകങ്ങൾ ചേർത്തു!`);
-  } catch (err) { alert("പിശക്: " + err.message); } finally { btn.disabled = false; btn.textContent = "✅ എല്ലാം ചേർക്കുക"; }
+
+function renderBalavedi() {
+  const el = document.getElementById("balavediList");
+  if (!el) return;
+  const items = (state.balavedi || []).filter(x => (x.tab || "leaders") === balavediTab);
+  if (!items.length) {
+    el.innerHTML = `<div class="empty-state">വിവരങ്ങൾ ചേർത്തിട്ടില്ല</div>`;
+    return;
+  }
+  el.innerHTML = items.map(x => `
+    <div class="item-card">
+      <div class="item-top">
+        <div>
+          <div class="item-name">${esc(x.title)}</div>
+          <div class="item-sub">${esc(x.detail || "")}</div>
+        </div>
+        <button class="btn btn-danger btn-sm admin-only" onclick="removeRecord('balavedi','${esc(x.id || "")}')">🗑️</button>
+      </div>
+    </div>
+  `).join("");
 }
-function renderBooks() {
-  const all = state.books || [], avail = all.filter(b => b.status !== "issued").length, issued = all.filter(b => b.status === "issued").length;
-  document.getElementById("bookTotalCount").textContent = all.length; document.getElementById("bookAvailCount").textContent = avail; document.getElementById("bookIssuedCount").textContent = issued;
-  const bc = document.getElementById("balavediBookCount"); if (bc) bc.textContent = all.length ? `കയ്യിലുള്ളവ: ${avail} / ആകെ: ${all.length} →` : "കയ്യിലുള്ള പുസ്തകങ്ങളുടെ ലിസ്റ്റ് കാണുക →";
-  const q = (document.getElementById("bookSearch").value || "").trim().toLowerCase(), cat = document.getElementById("bookCatFilter").value;
-  const filtered = [...all].filter(b => (bookStatusFilter === "all" || (b.status === "issued" ? "issued" : "available") === bookStatusFilter) && (!cat || b.category === cat) && (!q || (b.title||"").toLowerCase().includes(q) || (b.author||"").toLowerCase().includes(q) || (b.bookNo||"").toLowerCase().includes(q))).sort((a,b) => (a.bookNo||a.title||"").localeCompare(b.bookNo||b.title||"","ml",{numeric:true}));
-  const el = document.getElementById("booksList");
-  if (!filtered.length) { el.innerHTML = `<div class="empty-state">പുസ്തകങ്ങൾ ചേർത്തിട്ടില്ല</div>`; return; }
-  el.innerHTML = filtered.map(b => {
-    const isIss = b.status === "issued";
-    return `<div class="item-card"><div class="item-top"><div><div class="item-name">${b.bookNo?`#${esc(b.bookNo)} `:""}${esc(b.title)}</div><div class="item-sub">${b.author?`✍️ ${esc(b.author)}`:"-"} • 📚 ${esc(b.category||"")}</div></div><span class="badge ${isIss?'badge-gold':'badge-green'}">${isIss?'📖 വായനയിൽ':'✅ കയ്യിലുണ്ട്'}</span></div>${isIss&&b.issuedTo?`<div style="margin-top:6px;font-size:12px;color:#b45309;font-weight:600;">👤 വായിക്കുന്നത്: ${esc(b.issuedTo)} ${b.issuedDate?`(${esc(b.issuedDate)})`:""}</div>`:""}${b.image?`<img src="${safeUrl(b.image)}" class="item-thumb" onclick="viewItemPhoto('books','${esc(b.id)}')" />`:""}<div class="item-actions admin-only" style="width:100%;">${isIss?`<button class="btn btn-primary btn-sm" onclick="returnBook('${esc(b.id)}')">✅ തിരികെ ലഭിച്ചു</button>`:`<button class="btn btn-primary btn-sm" onclick="openBookIssueModal('${esc(b.id)}')">📖 വായനയ്ക്ക് നൽകുക</button>`}<button class="btn btn-soft btn-sm" onclick="openBookModal('${esc(b.id)}')">✏️ എഡിറ്റ്</button><button class="btn btn-danger btn-sm" onclick="removeRecord('books','${esc(b.id)}')">🗑️ നീക്കം</button></div></div>`;
+
+// 4. ക്ലബ് & ഭാരവാഹികൾ / കമ്മിറ്റി അംഗങ്ങൾ (WhatsApp & Instagram)
+function formatWaLink(val) {
+  const digits = String(val || "").replace(/\D/g, "");
+  return digits ? `https://wa.me/${digits}` : "";
+}
+
+function formatIgLink(val) {
+  const v = String(val || "").trim();
+  if (!v) return "";
+  if (/^https?:\/\//i.test(v)) return v;
+  return `https://www.instagram.com/${v.replace(/^@/, "")}/`;
+}
+
+async function addMemberContact(e) {
+  e.preventDefault();
+  const nameEl = document.getElementById("memName");
+  const waEl = document.getElementById("memWa");
+  const igEl = document.getElementById("memIg");
+  const name = (nameEl?.value || "").trim();
+  if (!name) return;
+
+  const obj = {
+    name,
+    whatsapp: (waEl?.value || "").trim(),
+    instagram: (igEl?.value || "").trim(),
+    createdAt: Date.now()
+  };
+  await saveRecord("members", obj);
+  state.members = [obj, ...(state.members || [])];
+  persistLocal("members");
+
+  if (nameEl) nameEl.value = "";
+  if (waEl) waEl.value = "";
+  if (igEl) igEl.value = "";
+  showToast("അംഗത്തെ ചേർത്തു!");
+  renderMembers();
+}
+
+function renderMembers() {
+  const el = document.getElementById("membersList");
+  if (!el) return;
+  const list = state.members || [];
+  if (!list.length) {
+    el.innerHTML = `<div class="empty-state">ഭാരവാഹികളുടെ വിവരങ്ങൾ ചേർത്തിട്ടില്ല</div>`;
+    return;
+  }
+  el.innerHTML = list.map(m => {
+    const wa = formatWaLink(m.whatsapp);
+    const ig = formatIgLink(m.instagram);
+    return `
+      <div class="item-card">
+        <div class="item-top">
+          <div class="item-name">👤 ${esc(m.name)}</div>
+          <button class="btn btn-danger btn-sm admin-only" onclick="removeRecord('members','${esc(m.id || "")}')">🗑️</button>
+        </div>
+        <div class="item-actions">
+          ${wa ? `<a class="btn btn-primary btn-sm" href="${esc(wa)}" target="_blank" rel="noopener">💬 WhatsApp</a>` : ""}
+          ${ig ? `<a class="btn btn-soft btn-sm" href="${esc(ig)}" target="_blank" rel="noopener">📸 Instagram</a>` : ""}
+        </div>
+      </div>
+    `;
   }).join("");
 }
+
+// 5. പ്രശസ്ത എഴുത്തുകാരുടെ Quotes (പരസ്യം പോലെ) + സ്വന്തം Quotes
+function getAllQuotes() {
+  return [
+    ...FAMOUS_QUOTES,
+    ...(state.customQuotes || []).map(q => ({
+      text: q.text,
+      author: q.author || "ക്ലബ്",
+      source: "നമ്മുടെ Quote",
+      id: q.id
+    }))
+  ];
+}
+
+function renderQuoteBanner() {
+  const list = getAllQuotes();
+  if (!list.length) return;
+  quoteIndex = quoteIndex % list.length;
+  const q = list[quoteIndex];
+  const srcEl = document.getElementById("quoteSource");
+  const txtEl = document.getElementById("quoteText");
+  const autEl = document.getElementById("quoteAuthor");
+  if (srcEl) srcEl.textContent = q.source;
+  if (txtEl) txtEl.textContent = `“${q.text}”`;
+  if (autEl) autEl.textContent = `— ${q.author}`;
+}
+
+function nextQuote() {
+  quoteIndex++;
+  renderQuoteBanner();
+}
+
+async function addCustomQuote(e) {
+  e.preventDefault();
+  const txtEl = document.getElementById("qInputText");
+  const autEl = document.getElementById("qInputAuthor");
+  const text = (txtEl?.value || "").trim();
+  const author = (autEl?.value || "").trim();
+  if (!text) return;
+
+  const obj = { text, author, createdAt: Date.now() };
+  await saveRecord("customQuotes", obj);
+  state.customQuotes = [obj, ...(state.customQuotes || [])];
+  persistLocal("customQuotes");
+
+  if (txtEl) txtEl.value = "";
+  if (autEl) autEl.value = "";
+  showToast("Quote ചേർത്തു!");
+  renderQuotesList();
+  renderQuoteBanner();
+}
+
+function renderQuotesList() {
+  const el = document.getElementById("quotesList");
+  if (!el) return;
+  const list = state.customQuotes || [];
+  if (!list.length) {
+    el.innerHTML = `<div class="empty-state">സ്വന്തമായി Quotes ചേർത്തിട്ടില്ല</div>`;
+    return;
+  }
+  el.innerHTML = list.map(q => `
+    <div class="item-card">
+      <div class="item-name">“${esc(q.text)}”</div>
+      <div class="item-sub">— ${esc(q.author || "ക്ലബ്")}</div>
+      <div class="item-actions admin-only">
+        <button class="btn btn-danger btn-sm" onclick="removeRecord('customQuotes','${esc(q.id || "")}')">🗑️ നീക്കം</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+// 6. ഗ്രന്ഥശാല (പുസ്തകങ്ങൾ, വായിച്ച ആളുകളുടെ പേര് & തീയതി)
+function setBookStatusFilter(status, btn) {
+  bookStatusFilter = status;
+  if (btn) {
+    btn.parentElement.querySelectorAll(".pill-tab").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+  }
+  renderBooks();
+}
+
+function toggleBulkBookMode() {
+  const s = document.getElementById("singleQuickBookForm");
+  const b = document.getElementById("bulkQuickBookForm");
+  const btn = document.getElementById("bulkToggleBtn");
+  const showBulk = b.style.display === "none";
+  s.style.display = showBulk ? "none" : "block";
+  b.style.display = showBulk ? "block" : "none";
+  btn.textContent = showBulk ? "✍️ ഒറ്റ പുസ്തകം ചേർക്കാൻ" : "📝 ഒന്നിച്ച് ചേർക്കാൻ";
+}
+
+async function saveQuickBook(e) {
+  e.preventDefault();
+  const titleEl = document.getElementById("qbTitle");
+  const title = titleEl.value.trim();
+  if (!title) return;
+
+  const btn = document.getElementById("qbBtn");
+  btn.disabled = true;
+  btn.textContent = "ചേർക്കുന്നു...";
+  try {
+    await saveRecord("books", {
+      bookNo: document.getElementById("qbNo").value.trim(),
+      title,
+      author: document.getElementById("qbAuthor").value.trim(),
+      category: document.getElementById("qbCat").value,
+      status: "available",
+      issuedTo: "",
+      issuedDate: "",
+      readersHistory: [],
+      notes: "",
+      image: "",
+      createdAt: Date.now()
+    });
+    titleEl.value = "";
+    document.getElementById("qbAuthor").value = "";
+    document.getElementById("qbNo").value = "";
+    titleEl.focus();
+    showToast("പുസ്തകം ചേർത്തു!");
+  } catch (err) {
+    alert("പിശക്: " + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "➕ ചേർക്കുക";
+  }
+}
+
+async function saveBulkBooks() {
+  const txtEl = document.getElementById("bulkBookText");
+  const lines = txtEl.value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  if (!lines.length) {
+    alert("പുസ്തകങ്ങളുടെ പേരുകൾ ടൈപ്പ് ചെയ്യുക.");
+    return;
+  }
+
+  const btn = document.getElementById("bulkBookBtn");
+  btn.disabled = true;
+  btn.textContent = "ചേർക്കുന്നു...";
+  try {
+    const batchLines = lines.slice(0, 400);
+    const cat = document.getElementById("bulkBookCat").value;
+    const now = Date.now();
+    const batch = db.batch();
+
+    batchLines.forEach((line, idx) => {
+      const p = line.split(/\s+-\s+/);
+      batch.set(db.collection("books").doc(), {
+        bookNo: "",
+        title: p[0].trim(),
+        author: p.length > 1 ? p.slice(1).join(" - ").trim() : "",
+        category: cat,
+        status: "available",
+        issuedTo: "",
+        issuedDate: "",
+        readersHistory: [],
+        notes: "",
+        image: "",
+        createdAt: now + idx
+      });
+    });
+
+    await batch.commit();
+    txtEl.value = "";
+    toggleBulkBookMode();
+    showToast(`${batchLines.length} പുസ്തകങ്ങൾ ചേർത്തു!`);
+  } catch (err) {
+    alert("പിശക്: " + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "✅ എല്ലാം ചേർക്കുക";
+  }
+}
+
+function renderBooks() {
+  const all = state.books || [];
+  const avail = all.filter(b => b.status !== "issued").length;
+  const issued = all.filter(b => b.status === "issued").length;
+
+  document.getElementById("bookTotalCount").textContent = all.length;
+  document.getElementById("bookAvailCount").textContent = avail;
+  document.getElementById("bookIssuedCount").textContent = issued;
+
+  const bc = document.getElementById("balavediBookCount");
+  if (bc) {
+    bc.textContent = all.length
+      ? `കയ്യിലുള്ളവ: ${avail} / ആകെ: ${all.length} →`
+      : "കയ്യിലുള്ള പുസ്തകങ്ങളുടെ ലിസ്റ്റ് കാണുക →";
+  }
+
+  const q = (document.getElementById("bookSearch").value || "").trim().toLowerCase();
+  const cat = document.getElementById("bookCatFilter").value;
+
+  const filtered = [...all]
+    .filter(b => {
+      const statusOk =
+        bookStatusFilter === "all" ||
+        (bookStatusFilter === "readers"
+          ? (b.status === "issued" || (Array.isArray(b.readersHistory) && b.readersHistory.length > 0))
+          : (b.status === "issued" ? "issued" : "available") === bookStatusFilter);
+
+      const catOk = !cat || b.category === cat;
+      const queryOk =
+        !q ||
+        (b.title || "").toLowerCase().includes(q) ||
+        (b.author || "").toLowerCase().includes(q) ||
+        (b.bookNo || "").toLowerCase().includes(q) ||
+        (b.issuedTo || "").toLowerCase().includes(q);
+
+      return statusOk && catOk && queryOk;
+    })
+    .sort((a, b) => (a.bookNo || a.title || "").localeCompare(b.bookNo || b.title || "", "ml", { numeric: true }));
+
+  const el = document.getElementById("booksList");
+  if (!filtered.length) {
+    el.innerHTML = `<div class="empty-state">${all.length ? "ഫിൽട്ടറിന് അനുയോജ്യമായ പുസ്തകങ്ങൾ ഇല്ല" : "പുസ്തകങ്ങൾ ചേർത്തിട്ടില്ല"}</div>`;
+    return;
+  }
+
+  el.innerHTML = filtered.map(b => {
+    const isIss = b.status === "issued";
+    const history = Array.isArray(b.readersHistory) ? b.readersHistory : [];
+    return `
+      <div class="item-card">
+        <div class="item-top">
+          <div>
+            <div class="item-name">${b.bookNo ? `#${esc(b.bookNo)} ` : ""}${esc(b.title)}</div>
+            <div class="item-sub">${b.author ? `✍️ ${esc(b.author)}` : "-"} • 📚 ${esc(b.category || "")}</div>
+          </div>
+          <span class="badge ${isIss ? "badge-gold" : "badge-green"}">${isIss ? "📖 വായനയിൽ" : "✅ കയ്യിലുണ്ട്"}</span>
+        </div>
+        ${isIss && b.issuedTo ? `<div style="margin-top:6px;font-size:12px;color:#b45309;font-weight:600;">👤 വായിക്കുന്നത്: ${esc(b.issuedTo)} ${b.issuedDate ? `(${esc(b.issuedDate)})` : ""}</div>` : ""}
+        ${history.length ? `<div style="margin-top:6px;font-size:12px;opacity:0.85;">🕒 വായിച്ചവർ: ${history.map(h => `${esc(h.name)}${h.date ? ` (${esc(h.date)})` : ""}`).join(", ")}</div>` : ""}
+        ${b.image ? `<img src="${safeUrl(b.image)}" class="item-thumb" onclick="viewItemPhoto('books','${esc(b.id)}')" />` : ""}
+        <div class="item-actions admin-only" style="width:100%;">
+          ${isIss
+            ? `<button class="btn btn-primary btn-sm" onclick="returnBook('${esc(b.id)}')">✅ തിരികെ ലഭിച്ചു</button>`
+            : `<button class="btn btn-primary btn-sm" onclick="openBookIssueModal('${esc(b.id)}')">📖 വായനയ്ക്ക് നൽകുക</button>`
+          }
+          <button class="btn btn-soft btn-sm" onclick="openBookModal('${esc(b.id)}')">✏️ എഡിറ്റ്</button>
+          <button class="btn btn-danger btn-sm" onclick="removeRecord('books','${esc(b.id)}')">🗑️ നീക്കം</button>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
 function openBookModal(id = "") {
   const item = id ? state.books.find(x => x.id === id) || {} : {};
-  openModal(id ? "✏️ പുസ്തകം എഡിറ്റ്" : "➕ പുതിയ പുസ്തകം", `<form onsubmit="saveBookForm(event,'${esc(id)}')"><div class="form-group"><label>നമ്പർ</label><input type="text" id="bNo" value="${esc(item.bookNo||'')}" /></div><div class="form-group"><label>പേര് *</label><input type="text" id="bTitle" value="${esc(item.title||'')}" required /></div><div class="form-group"><label>എഴുത്തുകാരൻ</label><input type="text" id="bAuthor" value="${esc(item.author||'')}" /></div><div class="form-group"><label>വിഭാഗം</label><select id="bCat">${BOOK_CATS.map(c=>`<option value="${c}" ${item.category===c?'selected':''}>${c}</option>`).join("")}</select></div><div class="form-group"><label>ഫോട്ടോ</label><input type="file" id="bImg" accept="image/*" /></div><button type="submit" class="btn btn-primary btn-block" id="bookSaveBtn">സേവ് ചെയ്യുക</button></form>`);
+  openModal(
+    id ? "✏️ പുസ്തകം എഡിറ്റ്" : "➕ പുതിയ പുസ്തകം",
+    `
+      <form onsubmit="saveBookForm(event,'${esc(id)}')">
+        <div class="form-group"><label>നമ്പർ</label><input type="text" id="bNo" value="${esc(item.bookNo || "")}" /></div>
+        <div class="form-group"><label>പേര് *</label><input type="text" id="bTitle" value="${esc(item.title || "")}" required /></div>
+        <div class="form-group"><label>എഴുത്തുകാരൻ</label><input type="text" id="bAuthor" value="${esc(item.author || "")}" /></div>
+        <div class="form-group">
+          <label>വിഭാഗം</label>
+          <select id="bCat">
+            ${BOOK_CATS.map(c => `<option value="${esc(c)}" ${item.category === c ? "selected" : ""}>${esc(c)}</option>`).join("")}
+          </select>
+        </div>
+        <div class="form-group"><label>ഫോട്ടോ</label><input type="file" id="bImg" accept="image/*" /></div>
+        <button type="submit" class="btn btn-primary btn-block" id="bookSaveBtn">സേവ് ചെയ്യുക</button>
+      </form>
+    `
+  );
 }
+
 async function saveBookForm(e, id) {
-  e.preventDefault(); const btn = document.getElementById("bookSaveBtn"); btn.disabled = true; btn.textContent = "സേവ് ചെയ്യുന്നു...";
+  e.preventDefault();
+  const btn = document.getElementById("bookSaveBtn");
+  btn.disabled = true;
+  btn.textContent = "സേവ് ചെയ്യുന്നു...";
   try {
     const old = id ? state.books.find(x => x.id === id) || {} : {};
-    const obj = { bookNo: document.getElementById("bNo").value.trim(), title: document.getElementById("bTitle").value.trim(), author: document.getElementById("bAuthor").value.trim(), category: document.getElementById("bCat").value, status: old.status || "available", issuedTo: old.issuedTo || "", issuedDate: old.issuedDate || "", image: old.image || "", createdAt: old.createdAt || Date.now() };
-    const f = document.getElementById("bImg").files[0]; if (f) obj.image = await compressImage(f, 600, 0.72, false);
-    if (id) obj.id = id; await saveRecord("books", obj); closeModal(); showToast("സേവ് ചെയ്തു!");
-  } catch (err) { alert("പിശക്: " + err.message); btn.disabled = false; btn.textContent = "സേവ് ചെയ്യുക"; }
+    const obj = {
+      bookNo: document.getElementById("bNo").value.trim(),
+      title: document.getElementById("bTitle").value.trim(),
+      author: document.getElementById("bAuthor").value.trim(),
+      category: document.getElementById("bCat").value,
+      status: old.status || "available",
+      issuedTo: old.issuedTo || "",
+      issuedDate: old.issuedDate || "",
+      readersHistory: old.readersHistory || [],
+      image: old.image || "",
+      createdAt: old.createdAt || Date.now()
+    };
+    const f = document.getElementById("bImg").files[0];
+    if (f) obj.image = await compressImage(f, 600, 0.72, false);
+    if (id) obj.id = id;
+    await saveRecord("books", obj);
+    closeModal();
+    showToast("സേവ് ചെയ്തു!");
+  } catch (err) {
+    alert("പിശക്: " + err.message);
+    btn.disabled = false;
+    btn.textContent = "സേവ് ചെയ്യുക";
+  }
 }
+
 function openBookIssueModal(id) {
-  const b = state.books.find(x => x.id === id); if (!b) return;
-  openModal("📖 പുസ്തകം നൽകുക", `<form onsubmit="submitBookIssue(event,'${esc(id)}')"><div class="form-group"><label>വായിക്കുന്ന ആളുടെ പേര് *</label><input type="text" id="issName" required /></div><div class="form-group"><label>തീയതി</label><input type="date" id="issDate" value="${new Date().toISOString().slice(0,10)}" /></div><button type="submit" class="btn btn-primary btn-block">നൽകുക</button></form>`);
+  const b = state.books.find(x => x.id === id);
+  if (!b) return;
+  openModal(
+    "📖 പുസ്തകം നൽകുക",
+    `
+      <form onsubmit="submitBookIssue(event,'${esc(id)}')">
+        <div class="form-group"><label>വായിക്കുന്ന ആളുടെ പേര് *</label><input type="text" id="issName" required /></div>
+        <div class="form-group"><label>തീയതി</label><input type="date" id="issDate" value="${new Date().toISOString().slice(0, 10)}" /></div>
+        <button type="submit" class="btn btn-primary btn-block" id="bookIssueBtn">നൽകുക</button>
+      </form>
+    `
+  );
 }
-async function submitBookIssue(e, id) { e.preventDefault(); try { await saveRecord("books", { id, status: "issued", issuedTo: document.getElementById("issName").value.trim(), issuedDate: document.getElementById("issDate").value }); closeModal(); showToast("നൽകി!"); } catch (err) { alert("പിശക്: " + err.message); } }
-async function returnBook(id) { if (!confirm("തിരികെ ലഭിച്ചതായി രേഖപ്പെടുത്തണോ?")) return; try { await saveRecord("books", { id, status: "available", issuedTo: "", issuedDate: "" }); showToast("തിരികെ ലഭിച്ചു!"); } catch (err) { alert("പിശക്: " + err.message); } }
+
+async function submitBookIssue(e, id) {
+  e.preventDefault();
+  const btn = document.getElementById("bookIssueBtn");
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "നൽകുന്നു...";
+  }
+  try {
+    const cur = state.books.find(x => x.id === id) || {};
+    const name = document.getElementById("issName").value.trim();
+    const date = document.getElementById("issDate").value;
+    const history = Array.isArray(cur.readersHistory) ? [...cur.readersHistory] : [];
+    if (name) history.unshift({ name, date });
+
+    await saveRecord("books", {
+      id,
+      status: "issued",
+      issuedTo: name,
+      issuedDate: date,
+      readersHistory: history
+    });
+    closeModal();
+    showToast("നൽകി!");
+  } catch (err) {
+    alert("പിശക്: " + err.message);
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "നൽകുക";
+    }
+  }
+}
+
+async function returnBook(id) {
+  if (!confirm("തിരികെ ലഭിച്ചതായി രേഖപ്പെടുത്തണോ?")) return;
+  try {
+    await saveRecord("books", {
+      id,
+      status: "available",
+      issuedTo: "",
+      issuedDate: ""
+    });
+    showToast("തിരികെ ലഭിച്ചു!");
+  } catch (err) {
+    alert("പിശക്: " + err.message);
+  }
+}
+
+// Init extra sections
+applyAppTheme(localStorage.getItem("app_theme") || "light");
+renderQuoteBanner();
+renderQuotesList();
+renderBalavedi();
+renderMembers();
+setInterval(nextQuote, 8000);
