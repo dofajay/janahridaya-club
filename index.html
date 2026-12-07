@@ -18,682 +18,1845 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <style>
-    :root { --navy: #0a2540; --heading: #0a2540; --navy-soft: #eaf0f8; --primary: #0b4f32; --primary-text: #0b4f32; --primary-light: #146c43; --primary-soft: #e6f3ec; --danger: #dc2626; --danger-soft: #fee2e2; --bg: #f4f7f9; --card: #ffffff; --text: #111827; --text-soft: #334155; --muted: #5b6472; --border: #e2e8f0; --radius: 14px; --shadow: 0 2px 10px rgba(10,37,64,0.07); }
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    body { font-family: 'Noto Sans Malayalam', system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); padding-bottom: 84px; line-height: 1.5; transition: background 0.25s, color 0.25s; }
-    .app-header { position: stickconst FAMOUS_QUOTES = [
-  { text: "വായന മനുഷ്യനെ പൂർണ്ണനാക്കുന്നു.", author: "ഫ്രാൻസിസ് ബേക്കൺ", source: "പ്രശസ്ത എഴുത്തുകാർ" },
-  { text: "പുസ്തകങ്ങൾ തുറക്കുന്ന വാതിലുകളിലൂടെ ലോകം മുഴുവൻ കാണാം.", author: "എം.ടി. വാസുദേവൻ നായർ", source: "പ്രശസ്ത എഴുത്തുകാർ" },
-  { text: "വായിക്കുന്നവൻ ആയിരം ജീവിതങ്ങൾ ജീവിക്കുന്നു.", author: "ജോർജ്ജ് ആർ.ആർ. മാർട്ടിൻ", source: "പ്രശസ്ത എഴുത്തുകാർ" },
-  { text: "നല്ല പുസ്തകങ്ങൾ നല്ല സുഹൃത്തുക്കളാണ്.", author: "എ.പി.ജെ. അബ്ദുൾ കലാം", source: "പ്രശസ്ത എഴുത്തുകാർ" }
-];
-
-let balavediTab = "leaders";
-let bookStatusFilter = "all";
-let quoteIndex = 0;
-
-window.state = window.state || {};
-state.balavedi = Array.isArray(state.balavedi)
-  ? state.balavedi
-  : JSON.parse(localStorage.getItem("local_balavedi_v1") || "[]");
-state.members = Array.isArray(state.members)
-  ? state.members
-  : JSON.parse(localStorage.getItem("local_members_v1") || "[]");
-state.customQuotes = Array.isArray(state.customQuotes)
-  ? state.customQuotes
-  : JSON.parse(localStorage.getItem("local_quotes_v1") || "[]");
-state.books = Array.isArray(state.books) ? state.books : [];
-
-function escSafe(str) {
-  if (typeof esc === "function") return esc(str);
-  return String(str ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-
-function uid() {
-  return "id_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
-}
-
-function persistLocal(col) {
-  if (state[col]) {
-    localStorage.setItem("local_" + col + "_v1", JSON.stringify(state[col]));
-  }
-}
-
-function notify(msg) {
-  if (typeof showToast === "function") {
-    showToast(msg);
-  } else {
-    console.log(msg);
-  }
-}
-
-// 1. Dark / Light Theme
-function applyAppTheme(theme) {
-  const isDark = theme === "dark";
-  document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
-  document.body.classList.toggle("dark-mode", isDark);
-  document.body.classList.toggle("dark", isDark);
-  localStorage.setItem("app_theme", isDark ? "dark" : "light");
-  const btn = document.getElementById("themeToggleBtn");
-  if (btn) btn.textContent = isDark ? "☀️ Light" : "🌙 Dark";
-}
-
-function toggleTheme() {
-  const cur = localStorage.getItem("app_theme") || "light";
-  applyAppTheme(cur === "dark" ? "light" : "dark");
-}
-
-// 2. Main Menu Navigation (ബാലവേദി, ഗ്രന്ഥശാല, കണക്ട്, ക്വോട്ട്സ്)
-function switchMainSection(sec) {
-  ["balavedi", "library", "connect", "quotes"].forEach((id) => {
-    const el = document.getElementById("sec-" + id);
-    if (el) el.style.display = id === sec ? "block" : "none";
-    const nav = document.getElementById("nav-" + id);
-    if (nav) nav.classList.toggle("active", id === sec);
-  });
-}
-
-// 3. ബാലവേദി (ഭാരവാഹികൾ, ആക്ടിവിറ്റികൾ, പഠനം)
-function setBalavediTab(tab, btn) {
-  balavediTab = tab;
-  if (btn && btn.parentElement) {
-    btn.parentElement.querySelectorAll(".pill-tab, button").forEach((b) => b.classList.remove("active"));
-    btn.classList.add("active");
-  }
-  const l1 = document.getElementById("bvLabel1");
-  const l2 = document.getElementById("bvLabel2");
-  if (l1 && l2) {
-    if (tab === "leaders") {
-      l1.textContent = "ഭാരവാഹിയുടെ പേര് *";
-      l2.textContent = "പദവി / ഫോൺ";
-    } else if (tab === "activities") {
-      l1.textContent = "ആക്ടിവിറ്റിയുടെ പേര് *";
-      l2.textContent = "തീയതി / വിവരണം";
-    } else {
-      l1.textContent = "പഠന വിഷയം *";
-      l2.textContent = "ക്ലാസ് / കുറിപ്പ്";
+    :root {
+      --navy: #0a2540; --heading: #0a2540; --navy-soft: #eaf0f8;
+      --primary: #0b4f32; --primary-text: #0b4f32; --primary-light: #146c43; --primary-soft: #e6f3ec;
+      --danger: #dc2626; --danger-soft: #fee2e2;
+      --bg: #f4f7f9; --card: #ffffff; --text: #111827; --text-soft: #334155; --muted: #5b6472; --border: #e2e8f0;
+      --radius: 14px; --shadow: 0 2px 10px rgba(10,37,64,0.07);
     }
-  }
-  renderBalavedi();
-}
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body { font-family: 'Noto Sans Malayalam', system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); padding-bottom: 84px; line-height: 1.5; transition: background 0.3s, color 0.25s; min-height: 100vh; }
 
-async function addBalavediItem(e) {
-  e.preventDefault();
-  const titleEl = document.getElementById("bvTitle");
-  const detailEl = document.getElementById("bvDetail");
-  const title = (titleEl?.value || "").trim();
-  const detail = (detailEl?.value || "").trim();
-  if (!title) return;
+    /* ബാലവേദി സ്പെഷ്യൽ കളർഫുൾ കിഡ്സ് തീം */
+    body.balavedi-theme {
+      background: linear-gradient(160deg, #dbeafe 0%, #fef9c3 38%, #fce7f3 72%, #dcfce7 100%) fixed !important;
+      --card: #ffffff; --border: #93c5fd; --heading: #7c2d12;
+      --navy: #db2777; --primary: #2563eb; --primary-text: #1d4ed8;
+      --navy-soft: #fef3c7; --primary-soft: #e0f2fe;
+    }
+    body.balavedi-theme .app-header { background: linear-gradient(135deg, #2563eb 0%, #ec4899 52%, #f59e0b 100%) !important; }
+    body.balavedi-theme.dark-mode {
+      background: linear-gradient(160deg, #1e1b4b 0%, #3b0764 52%, #0f172a 100%) fixed !important;
+      --card: #17153b; --border: #4c1d95; --heading: #fde047;
+      --text: #f8fafc; --text-soft: #e2e8f0; --muted: #cbd5e1;
+      --navy-soft: #312e81; --primary-soft: #1e3a8a; --primary-text: #38bdf8;
+    }
 
-  const obj = { id: uid(), tab: balavediTab, title, detail, createdAt: Date.now() };
-  if (typeof saveRecord === "function") await saveRecord("balavedi", obj);
-  state.balavedi = [obj, ...(state.balavedi || [])];
-  persistLocal("balavedi");
+    .app-header { position: sticky; top: 0; z-index: 40; background: linear-gradient(135deg, var(--navy) 0%, var(--primary) 100%); color: #fff; padding: 11px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; box-shadow: 0 2px 14px rgba(0,0,0,0.22); transition: background 0.3s; }
+    .header-left { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+    .icon-btn { background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.3); color: #fff; width: 34px; height: 34px; border-radius: 10px; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-family: inherit; }
+    .brand { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1; }
+    .brand-logo { width: 36px; height: 36px; border-radius: 10px; background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.35); display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; overflow: hidden; }
+    .brand-logo.has-img { background: #fff; padding: 2px; }
+    .brand-logo img { width: 100%; height: 100%; object-fit: contain; border-radius: 8px; display: block; }
+    .brand-text { min-width: 0; flex: 1; }
+    .brand-text h1 { font-size: 13.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand-text span { font-size: 10px; opacity: 0.9; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .header-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+    .admin-pill { background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.35); color: #fff; padding: 6px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 4px; font-family: inherit; }
+    .admin-pill.active { background: var(--primary-light); border-color: #fff; }
 
-  if (titleEl) titleEl.value = "";
-  if (detailEl) detailEl.value = "";
-  notify("ചേർത്തു!");
-  renderBalavedi();
-}
+    .drawer-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 90; display: none; }
+    .drawer-backdrop.open { display: block; }
+    .side-drawer { position: fixed; top: 0; left: 0; bottom: 0; width: 280px; max-width: 82vw; background: var(--card); color: var(--text); z-index: 95; transform: translateX(-105%); transition: transform 0.25s ease; display: flex; flex-direction: column; box-shadow: 4px 0 24px rgba(0,0,0,0.28); }
+    .side-drawer.open { transform: translateX(0); }
+    .drawer-head { background: linear-gradient(135deg, var(--navy), var(--primary)); color: #fff; padding: 16px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .drawer-body { flex: 1; overflow-y: auto; padding: 10px; }
+    .drawer-label { font-size: 11px; font-weight: 700; color: var(--muted); padding: 8px 10px 4px; }
+    .drawer-item { width: 100%; background: none; border: none; color: var(--text); padding: 10px 12px; border-radius: 10px; font-size: 13.5px; font-weight: 600; display: flex; align-items: center; gap: 10px; cursor: pointer; text-align: left; font-family: inherit; margin-bottom: 2px; }
+    .drawer-item:hover, .drawer-item.active { background: var(--navy-soft); color: var(--heading); }
+    .drawer-ico { font-size: 18px; width: 24px; text-align: center; }
 
-function deleteBalavediItem(id) {
-  state.balavedi = (state.balavedi || []).filter((x) => x.id !== id);
-  persistLocal("balavedi");
-  renderBalavedi();
-}
+    .container { max-width: 680px; margin: 0 auto; padding: 14px; }
+    .section { display: none; animation: fadeIn 0.22s ease; }
+    .section.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
-function renderBalavedi() {
-  const el = document.getElementById("balavediList");
-  if (!el) return;
-  const items = (state.balavedi || []).filter((x) => (x.tab || "leaders") === balavediTab);
-  if (!items.length) {
-    el.innerHTML = `<div class="empty-state">വിവരങ്ങൾ ചേർത്തിട്ടില്ല</div>`;
-    return;
-  }
-  el.innerHTML = items
-    .map(
-      (x) => `
-      <div class="list-item">
-        <div>
-          <div class="item-title">${escSafe(x.title)}</div>
-          <div class="item-sub">${escSafe(x.detail || "")}</div>
+    .card { background: var(--card); border-radius: var(--radius); padding: 16px; margin-bottom: 14px; box-shadow: var(--shadow); border: 1px solid var(--border); }
+    .card-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .card-title { font-size: 16px; font-weight: 700; color: var(--heading); display: flex; align-items: center; gap: 7px; }
+
+    .quick-menu-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .quick-menu-btn { background: var(--navy-soft); border: 1px solid var(--border); border-radius: 12px; padding: 10px 3px; text-align: center; cursor: pointer; color: var(--heading); font-family: inherit; font-size: 11px; font-weight: 700; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .quick-menu-btn:active { transform: scale(0.96); }
+    .quick-menu-btn .q-ico { font-size: 21px; line-height: 1; }
+    .quick-menu-btn.kids-btn { background: linear-gradient(135deg, #fef08a, #fbcfe8); color: #831843; border-color: #f9a8d4; }
+    .quick-menu-btn.lib-btn { background: linear-gradient(135deg, #dcfce7, #dbeafe); color: #1e3a8a; border-color: #93c5fd; }
+    .quick-menu-btn.ig-btn { background: linear-gradient(135deg, #fdf2f8, #fce7f3); color: #9d174d; border-color: #f9a8d4; }
+
+    /* പ്രൊഫൈൽ ഫോട്ടോ (Avatar) */
+    .person-row { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .person-avatar { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; border: 2px solid var(--primary); background: var(--navy-soft); flex-shrink: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 22px; color: var(--heading); overflow: hidden; }
+    .person-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    /* സോഷ്യൽ കണക്ട് & Instagram ഫീഡ് സ്റ്റൈലുകൾ */
+    .social-connect-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .social-btn-ig { background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%); color: #fff !important; }
+    .social-btn-fb { background: #1877f2; color: #fff !important; }
+    .ig-profile-card { display: flex; align-items: center; gap: 14px; padding: 12px; border-radius: 14px; background: var(--navy-soft); border: 1px solid var(--border); margin-bottom: 12px; }
+    .ig-ring { width: 68px; height: 68px; border-radius: 50%; padding: 3px; background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888); flex-shrink: 0; }
+    .ig-ring-inner { width: 100%; height: 100%; border-radius: 50%; background: #fff; padding: 2px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+    .ig-ring-inner img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+    .ig-post-card { border: 1px solid var(--border); border-radius: 14px; background: var(--card); margin-bottom: 14px; overflow: hidden; box-shadow: var(--shadow); }
+    .ig-post-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; gap: 10px; }
+    .ig-post-user { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .ig-post-mini-av { width: 34px; height: 34px; border-radius: 50%; padding: 2px; background: linear-gradient(45deg, #f09433, #dc2743, #bc1888); flex-shrink: 0; }
+    .ig-post-mini-av img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; background: #fff; display: block; }
+    .ig-post-media { width: 100%; max-height: 420px; object-fit: cover; display: block; background: #0f172a; cursor: pointer; }
+    .ig-post-actions { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px 4px; gap: 8px; }
+    .ig-like-btn { background: none; border: none; font-size: 14px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; color: var(--text); font-family: inherit; padding: 4px 6px; border-radius: 8px; }
+    .ig-like-btn.liked { color: #e11d48; }
+    .ig-post-caption { padding: 4px 12px 12px; font-size: 13px; color: var(--text-soft); white-space: pre-line; }
+    .ig-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+    .ig-grid-cell { aspect-ratio: 1; background: #0f172a; position: relative; overflow: hidden; border-radius: 6px; cursor: pointer; }
+    .ig-grid-cell img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .ig-grid-badge { position: absolute; top: 5px; right: 5px; background: rgba(0,0,0,0.65); color: #fff; font-size: 10px; padding: 2px 5px; border-radius: 4px; }
+
+    /* Quotes പരസ്യബോർഡ് */
+    .quote-ad-banner { position: relative; background: linear-gradient(135deg, #1e293b 0%, #0f766e 100%); color: #fff; border-radius: 14px; padding: 14px 16px; margin-bottom: 14px; box-shadow: 0 6px 18px rgba(15, 118, 110, 0.24); border: 2px solid rgba(251, 191, 36, 0.55); overflow: hidden; }
+    .quote-ad-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .quote-ad-badge { background: #fbbf24; color: #1e293b; font-size: 10.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; display: inline-flex; align-items: center; gap: 4px; }
+    .quote-ad-text { font-size: 14px; font-weight: 600; line-height: 1.55; color: #fefce8; animation: fadeIn 0.35s ease; }
+    .quote-ad-author { font-size: 12px; color: #fde68a; margin-top: 6px; font-weight: 600; text-align: right; }
+
+    /* ബാലവേദി ബാനറും ഗെയിം ബോക്സും */
+    .balavedi-hero { background: linear-gradient(135deg, #f97316 0%, #ec4899 50%, #6366f1 100%); color: #fff; border-radius: 16px; padding: 16px; margin-bottom: 14px; box-shadow: 0 6px 18px rgba(236, 72, 153, 0.25); position: relative; overflow: hidden; }
+    .balavedi-hero h2 { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+    .balavedi-hero p { font-size: 12.5px; opacity: 0.95; }
+    .kids-game-box { background: var(--navy-soft); border: 2px dashed var(--border); border-radius: 14px; padding: 14px; margin-top: 10px; }
+    .memory-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; max-width: 300px; margin: 10px auto; }
+    .memory-card { aspect-ratio: 1; border-radius: 10px; border: 2px solid var(--border); background: linear-gradient(135deg, #3b82f6, #8b5cf6); color: #fff; font-size: 24px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: transform 0.2s; }
+    .memory-card.open { background: #fff; color: #111; border-color: #f59e0b; }
+    .memory-card.matched { background: #dcfce7; border-color: #22c55e; }
+    .ttt-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 220px; margin: 10px auto; }
+    .ttt-cell { aspect-ratio: 1; border-radius: 12px; border: 2px solid var(--border); background: var(--card); font-size: 26px; font-weight: 700; cursor: pointer; color: var(--heading); display: flex; align-items: center; justify-content: center; }
+    .quiz-opt { width: 100%; text-align: left; padding: 10px 12px; margin-bottom: 8px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--card); color: var(--text); font-family: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+    .quiz-opt.correct { background: #dcfce7; border-color: #16a34a; color: #14532d; }
+    .quiz-opt.wrong { background: #fee2e2; border-color: #dc2626; color: #7f1d1d; }
+
+    .club-hero { display: flex; align-items: center; gap: 12px; background: linear-gradient(135deg, var(--navy-soft), var(--primary-soft)); padding: 12px; border-radius: 12px; margin-bottom: 12px; border: 1px solid var(--border); }
+    .club-hero-logo { width: 64px; height: 64px; border-radius: 14px; background: #fff; border: 2px solid var(--primary); display: flex; align-items: center; justify-content: center; font-size: 28px; flex-shrink: 0; overflow: hidden; padding: 3px; }
+    .club-hero-logo img { width: 100%; height: 100%; object-fit: contain; border-radius: 10px; }
+
+    .btn { border: none; border-radius: 10px; padding: 9px 14px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-family: inherit; text-decoration: none; }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-navy { background: var(--navy); color: #fff; }
+    .btn-soft { background: var(--navy-soft); color: var(--heading); }
+    .btn-danger { background: var(--danger-soft); color: var(--danger); }
+    .btn-outline { background: var(--card); border: 1px solid var(--border); color: var(--heading); }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+    .btn-block { width: 100%; padding: 12px; font-size: 14px; }
+
+    .admin-only { display: none !important; }
+    body.is-admin .admin-only { display: inline-flex !important; }
+    .admin-only-block { display: none !important; }
+    body.is-admin .admin-only-block { display: flex !important; }
+    .admin-only-card { display: none !important; }
+    body.is-admin .admin-only-card { display: block !important; }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+    .stat-box { background: var(--card); border-radius: 12px; padding: 12px 8px; text-align: center; box-shadow: var(--shadow); border: 1px solid var(--border); border-top: 3px solid var(--primary); cursor: pointer; }
+    .stat-box:first-child, .stat-box:last-child { border-top-color: var(--navy); }
+    .stat-num { font-size: 18px; font-weight: 700; color: var(--heading); }
+    .stat-label { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    .item-card { border: 1px solid var(--border); border-radius: 12px; padding: 13px; margin-bottom: 10px; background: var(--card); }
+    .item-card:last-child { margin-bottom: 0; }
+    .item-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .item-name { font-size: 15px; font-weight: 700; color: var(--heading); }
+    .item-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .item-thumb { width: 100%; max-height: 195px; object-fit: cover; border-radius: 10px; margin-top: 10px; border: 1px solid var(--border); cursor: pointer; }
+    .sponsor-row { display: flex; align-items: center; gap: 12px; }
+    .sponsor-logo { width: 58px; height: 58px; border-radius: 12px; object-fit: cover; border: 1px solid var(--border); background: #fff; flex-shrink: 0; }
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; flex-shrink: 0; }
+    .badge-blood { background: #fee2e2; color: #b91c1c; }
+    .badge-green { background: var(--primary-soft); color: var(--primary-text); }
+    .badge-navy { background: var(--navy-soft); color: var(--heading); }
+    .badge-gold { background: #fef3c7; color: #b45309; }
+    .item-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); }
+    .action-link { text-decoration: none; padding: 6px 11px; border-radius: 8px; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; }
+    .call-link { background: var(--navy-soft); color: var(--heading); }
+    .wa-link { background: var(--primary-soft); color: var(--primary-text); }
+    .ig-link { background: #fdf2f8; color: #be185d; }
+
+    .filter-row { display: flex; gap: 8px; margin-bottom: 12px; }
+    input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px; font-family: inherit; background: var(--card); color: var(--text); }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); }
+    .filter-row input { flex: 1; }
+    .filter-row select { width: 125px; flex-shrink: 0; }
+
+    .pill-tabs { display: flex; gap: 8px; margin-bottom: 12px; overflow-x: auto; padding-bottom: 2px; }
+    .pill-tab { padding: 7px 13px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); color: var(--heading); font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; font-family: inherit; }
+    .pill-tab.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+
+    .gallery-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .gallery-item { position: relative; border-radius: 12px; overflow: hidden; background: var(--card); border: 1px solid var(--border); }
+    .gallery-media-wrap { position: relative; width: 100%; height: 145px; background: #0f172a; cursor: pointer; overflow: hidden; }
+    .gallery-media-wrap img, .gallery-media-wrap video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .play-overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.32); color: #fff; font-size: 32px; pointer-events: none; }
+    .media-type-tag { position: absolute; bottom: 6px; left: 6px; background: rgba(0,0,0,0.75); color: #fff; font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 6px; }
+    .gallery-caption { padding: 8px; background: var(--card); font-size: 12px; }
+    .gallery-del { position: absolute; top: 6px; right: 6px; z-index: 3; background: rgba(220,38,38,0.92); color: #fff; border: none; border-radius: 8px; padding: 4px 8px; font-size: 11px; cursor: pointer; }
+
+    .finance-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+    .fin-box { padding: 12px 8px; border-radius: 12px; text-align: center; color: #fff; }
+    .fin-in { background: var(--primary); }
+    .fin-out { background: #b91c1c; }
+    .fin-bal { background: var(--navy); }
+    .fin-box small { font-size: 11px; opacity: 0.9; display: block; }
+    .fin-box strong { font-size: 15px; display: block; margin-top: 3px; }
+    .upi-box { text-align: center; background: var(--bg); border: 1px dashed var(--border); border-radius: 12px; padding: 14px; }
+    .upi-qr { max-width: 180px; max-height: 180px; border-radius: 10px; margin: 10px auto; display: block; border: 1px solid var(--border); }
+
+    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 45; background: var(--card); border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px 4px env(safe-area-inset-bottom, 8px); box-shadow: 0 -2px 10px rgba(0,0,0,0.06); }
+    .nav-btn { background: none; border: none; color: var(--muted); font-size: 10.5px; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 5px 2px; cursor: pointer; font-family: inherit; }
+    .nav-btn .ico { font-size: 19px; line-height: 1; }
+    .nav-btn.active { color: var(--primary-text); font-weight: 700; }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.62); z-index: 100; display: none; align-items: flex-end; justify-content: center; }
+    .modal-backdrop.open { display: flex; }
+    .modal { background: var(--card); color: var(--text); width: 100%; max-width: 540px; border-radius: 18px 18px 0 0; padding: 18px 16px 24px; max-height: 90vh; overflow-y: auto; animation: slideUp 0.2s ease; }
+    @media (min-width: 600px) { .modal-backdrop { align-items: center; padding: 16px; } .modal { border-radius: 18px; } }
+    @keyframes slideUp { from { transform: translateY(30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .modal-head h3 { font-size: 16px; color: var(--heading); }
+    .close-x { background: var(--navy-soft); color: var(--heading); border: none; width: 32px; height: 32px; border-radius: 50%; font-size: 18px; cursor: pointer; }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 5px; color: var(--heading); }
+    .logo-preview-wrap { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; background: var(--bg); padding: 10px; border-radius: 10px; border: 1px dashed var(--border); }
+    .logo-preview-wrap img { width: 54px; height: 54px; object-fit: contain; border-radius: 8px; background: #fff; border: 1px solid var(--border); }
+    .theme-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 14px; }
+    .theme-swatch { border: 2px solid var(--border); border-radius: 12px; padding: 10px; cursor: pointer; display: flex; align-items: center; gap: 8px; background: var(--card); color: var(--text); font-family: inherit; font-size: 12px; font-weight: 600; text-align: left; }
+    .theme-swatch.selected { border-color: var(--primary); background: var(--primary-soft); }
+    .swatch-dots { display: flex; flex-shrink: 0; }
+    .swatch-dot { width: 18px; height: 18px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.15); }
+    .swatch-dot + .swatch-dot { margin-left: -6px; }
+    .color-picker-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .color-picker-row input[type="color"] { height: 40px; padding: 3px; cursor: pointer; }
+    .link-btn { background: none; border: none; color: var(--primary-text); font-size: 12.5px; font-weight: 600; cursor: pointer; font-family: inherit; text-decoration: underline; }
+    .info-note { background: var(--navy-soft); color: var(--heading); padding: 10px 12px; border-radius: 10px; font-size: 12px; margin-bottom: 12px; line-height: 1.45; }
+    .video-embed { width: 100%; aspect-ratio: 16/9; border: none; border-radius: 12px; background: #000; display: block; }
+    .update-banner { background: linear-gradient(135deg, var(--primary), var(--navy)); color: #fff; border-radius: 12px; padding: 12px; margin-bottom: 14px; display: none; align-items: center; justify-content: space-between; gap: 10px; box-shadow: var(--shadow); }
+    .update-banner.show { display: flex; }
+    .toast { position: fixed; bottom: 85px; left: 50%; transform: translateX(-50%); background: var(--navy); color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 13px; z-index: 200; display: none; box-shadow: 0 4px 14px rgba(0,0,0,0.28); max-width: 90vw; text-align: center; }
+    .empty-state { text-align: center; padding: 26px 10px; color: var(--muted); font-size: 13px; }
+  </style>
+</head>
+<body>
+
+  <div class="drawer-backdrop" id="drawerBackdrop" onclick="closeDrawer()"></div>
+  <aside class="side-drawer" id="sideDrawer">
+    <div class="drawer-head">
+      <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+        <div class="brand-logo has-img" id="drawerLogo" style="width:40px;height:40px;">🤝</div>
+        <div style="min-width:0;">
+          <div style="font-weight:700;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">ജനഹൃദയ സൗഹൃദ കൂട്ടായ്മ</div>
+          <div id="drawerAdminStatus" style="font-size:11px;opacity:0.9;">Guest View</div>
         </div>
-        <button type="button" class="btn-icon" onclick="deleteBalavediItem('${escSafe(x.id)}')" title="നീക്കം ചെയ്യുക">🗑️</button>
-      </div>`
-    )
-    .join("");
-}
+      </div>
+      <button class="icon-btn" onclick="closeDrawer()" style="width:32px;height:32px;font-size:16px;">✕</button>
+    </div>
+    <div class="drawer-body">
+      <div class="drawer-label">പ്രധാന മെനു</div>
+      <button class="drawer-item active" data-tab="home" onclick="switchTab('home')"><span class="drawer-ico">🏠</span> ഹോം</button>
+      <button class="drawer-item" data-tab="social" onclick="switchTab('social')"><span class="drawer-ico">📸</span> ഇൻസ്റ്റാഗ്രാം ഫീഡ് & സോഷ്യൽ</button>
+      <button class="drawer-item" data-tab="balavedi" onclick="switchTab('balavedi')"><span class="drawer-ico">🎈</span> ബാലവേദി (Balavedi)</button>
+      <button class="drawer-item" data-tab="library" onclick="switchTab('library')"><span class="drawer-ico">📚</span> ഗ്രന്ഥശാല (Library)</button>
+      <button class="drawer-item" data-tab="quotes" onclick="switchTab('quotes')"><span class="drawer-ico">✨</span> പ്രശസ്ത വചനങ്ങൾ (Quotes)</button>
+      <button class="drawer-item" data-tab="sports" onclick="switchTab('sports')"><span class="drawer-ico">⚽</span> സ്പോർട്സ് (Sports)</button>
+      <button class="drawer-item" data-tab="arts" onclick="switchTab('arts')"><span class="drawer-ico">🎨</span> ആർട്സ് (Arts)</button>
+      <button class="drawer-item" data-tab="charity" onclick="switchTab('charity')"><span class="drawer-ico">❤️</span> ചാരിറ്റി (Charity)</button>
+      <button class="drawer-item" data-tab="sponsors" onclick="switchTab('sponsors')"><span class="drawer-ico">🤝</span> സ്പോൺസർമാർ (Sponsors)</button>
+      <div class="drawer-label">ക്ലബ്ബ് വിവരങ്ങൾ</div>
+      <button class="drawer-item" data-tab="members" onclick="switchTab('members')"><span class="drawer-ico">👥</span> അംഗങ്ങളുടെ ഡയറക്ടറി</button>
+      <button class="drawer-item" data-tab="notices" onclick="switchTab('notices')"><span class="drawer-ico">📢</span> അറിയിപ്പുകൾ & പരിപാടികൾ</button>
+      <button class="drawer-item" data-tab="gallery" onclick="switchTab('gallery')"><span class="drawer-ico">🎬</span> ഫോട്ടോ & വീഡിയോ ഗാലറി</button>
+      <button class="drawer-item" data-tab="accounts" onclick="switchTab('accounts')"><span class="drawer-ico">💰</span> വരവ് - ചെലവ് കണക്ക്</button>
+      <div class="drawer-label">സെറ്റിംഗ്സ് & അപ്‌ഡേറ്റ്</div>
+      <button class="drawer-item" onclick="closeDrawer(); toggleDarkLight()"><span class="drawer-ico" id="drawerDarkIco">🌙</span> <span id="drawerDarkLabel">ഡാർക്ക് മോഡ് (Dark Mode)</span></button>
+      <button class="drawer-item" onclick="closeDrawer(); openThemeModal()"><span class="drawer-ico">🎨</span> നിറങ്ങൾ & തീം മാറ്റുക</button>
+      <button class="drawer-item" onclick="closeDrawer(); checkAppUpdate(true)"><span class="drawer-ico">🔄</span> അപ്‌ഡേറ്റ് പരിശോധിക്കുക <span id="drawerVerTag" style="margin-left:auto;font-size:11px;color:var(--muted);"></span></button>
+      <button class="drawer-item admin-only-block" onclick="closeDrawer(); openAccountSettingsModal()"><span class="drawer-ico">⚙️</span> അക്കൗണ്ട് & അപ്‌ഡേറ്റ് സെറ്റിംഗ്സ്</button>
+      <button class="drawer-item" id="drawerAdminBtn" onclick="closeDrawer(); handleAdminClick()"><span class="drawer-ico">🔒</span> Admin ലോഗിൻ</button>
+    </div>
+  </aside>
 
-// 4. ക്ലബ് & ഭാരവാഹികൾ / കമ്മിറ്റി അംഗങ്ങൾ (WhatsApp & Instagram)
-function formatWaLink(val) {
-  const digits = String(val || "").replace(/\D/g, "");
-  return digits ? `https://wa.me/${digits}` : "";
-}
+  <header class="app-header">
+    <div class="header-left">
+      <button class="icon-btn" onclick="openDrawer()" aria-label="Menu">☰</button>
+      <div class="brand">
+        <div class="brand-logo" id="headerLogo">🤝</div>
+        <div class="brand-text">
+          <h1>ജനഹൃദയ സൗഹൃദ കൂട്ടായ്മ</h1>
+          <span id="headerSub">അംബേദ്കർനഗർ, പന്നിവിഴ, അടൂർ, പത്തനംതിട്ട</span>
+        </div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" id="themeToggleBtn" onclick="toggleDarkLight()" title="Dark / Light മോഡ്">🌙</button>
+      <button class="icon-btn" onclick="openThemeModal()" title="നിറം മാറ്റുക">🎨</button>
+      <button class="admin-pill" id="adminToggleBtn" onclick="handleAdminClick()">🔒 Admin</button>
+    </div>
+  </header>
 
-function formatIgLink(val) {
-  const v = String(val || "").trim();
-  if (!v) return "";
-  if (/^https?:\/\//i.test(v)) return v;
-  return `https://www.instagram.com/${v.replace(/^@/, "")}/`;
-}
+  <main class="container">
+    <div class="update-banner" id="updateBanner">
+      <div style="min-width:0;">
+        <div style="font-weight:700;font-size:13.5px;">🚀 പുതിയ ആപ്പ് അപ്‌ഡേറ്റ് ലഭ്യമാണ്!</div>
+        <div id="updateBannerSub" style="font-size:11.5px;opacity:0.9;">പുതിയ വേർഷൻ ഡൗൺലോഡ് ചെയ്യാം</div>
+      </div>
+      <button class="btn btn-sm" style="background:#fff;color:var(--navy);flex-shrink:0;" onclick="showUpdateModal()">അപ്‌ഡേറ്റ്</button>
+    </div>
 
-async function addMemberContact(e) {
-  e.preventDefault();
-  const nameEl = document.getElementById("memName");
-  const waEl = document.getElementById("memWa");
-  const igEl = document.getElementById("memIg");
-  const name = (nameEl?.value || "").trim();
-  if (!name) return;
+    <!-- ഹോം സെക്ഷൻ -->
+    <section id="sec-home" class="section active">
+      <div class="stats-grid">
+        <div class="stat-box" onclick="switchTab('members')"><div class="stat-num" id="statMembers">0</div><div class="stat-label">ആകെ അംഗങ്ങൾ</div></div>
+        <div class="stat-box" onclick="switchTab('notices')"><div class="stat-num" id="statNotices">0</div><div class="stat-label">അറിയിപ്പുകൾ</div></div>
+        <div class="stat-box" onclick="switchTab('accounts')"><div class="stat-num" id="statBalance">₹0</div><div class="stat-label">ക്ലബ്ബ് ബാലൻസ്</div></div>
+      </div>
 
-  const obj = {
-    id: uid(),
-    name,
-    whatsapp: (waEl?.value || "").trim(),
-    instagram: (igEl?.value || "").trim(),
-    createdAt: Date.now()
-  };
-  if (typeof saveRecord === "function") await saveRecord("members", obj);
-  state.members = [obj, ...(state.members || [])];
-  persistLocal("members");
+      <!-- പ്രശസ്ത എഴുത്തുകാരുടെ Quotes പരസ്യം പോലെ -->
+      <div class="quote-ad-banner">
+        <div class="quote-ad-top">
+          <span class="quote-ad-badge">📢 <span class="quoteSourceLabel">പ്രശസ്ത എഴുത്തുകാർ</span></span>
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-sm" style="background:rgba(255,255,255,0.16);color:#fff;padding:3px 9px;" onclick="nextQuote()">അടുത്തത് ↻</button>
+            <button class="btn btn-sm" style="background:rgba(255,255,255,0.16);color:#fff;padding:3px 9px;" onclick="switchTab('quotes')">എല്ലാം</button>
+          </div>
+        </div>
+        <div class="quote-ad-text quoteTextLabel">“വായന മനുഷ്യനെ പൂർണ്ണനാക്കുന്നു.”</div>
+        <div class="quote-ad-author quoteAuthorLabel">— ഫ്രാൻസിസ് ബേക്കൺ</div>
+      </div>
 
-  if (nameEl) nameEl.value = "";
-  if (waEl) waEl.value = "";
-  if (igEl) igEl.value = "";
-  notify("അംഗത്തെ ചേർത്തു!");
-  renderMembers();
-}
+      <div class="card">
+        <div class="card-header" style="margin-bottom:10px;"><div class="card-title">📋 പ്രധാന മെനു</div><button class="btn btn-outline btn-sm" onclick="openDrawer()">☰ എല്ലാ മെനുവും</button></div>
+        <div class="quick-menu-grid">
+          <button class="quick-menu-btn kids-btn" onclick="switchTab('balavedi')"><span class="q-ico">🎈</span><span>ബാലവേദി</span></button>
+          <button class="quick-menu-btn lib-btn" onclick="switchTab('library')"><span class="q-ico">📚</span><span>ഗ്രന്ഥശാല</span></button>
+          <button class="quick-menu-btn ig-btn" onclick="switchTab('social')"><span class="q-ico">📸</span><span>സോഷ്യൽ ഫീഡ്</span></button>
+          <button class="quick-menu-btn" onclick="switchTab('quotes')"><span class="q-ico">✨</span><span>Quotes</span></button>
+          <button class="quick-menu-btn" onclick="switchTab('sports')"><span class="q-ico">⚽</span><span>Sports</span></button>
+          <button class="quick-menu-btn" onclick="switchTab('arts')"><span class="q-ico">🎨</span><span>Arts</span></button>
+          <button class="quick-menu-btn" onclick="switchTab('charity')"><span class="q-ico">❤️</span><span>Charity</span></button>
+          <button class="quick-menu-btn" onclick="switchTab('sponsors')"><span class="q-ico">🤝</span><span>Sponsors</span></button>
+        </div>
+      </div>
 
-function deleteMemberContact(id) {
-  state.members = (state.members || []).filter((m) => m.id !== id);
-  persistLocal("members");
-  renderMembers();
-}
+      <!-- ക്ലബ്ബ് Facebook & Instagram കണക്ട് കാർഡ് -->
+      <div class="card">
+        <div class="card-header" style="margin-bottom:10px;">
+          <div class="card-title">🌐 ക്ലബ്ബ് സോഷ്യൽ മീഡിയ</div>
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-soft btn-sm admin-only" onclick="openSocialConnectModal()">🔗 കണക്ട്</button>
+            <button class="btn btn-outline btn-sm" onclick="switchTab('social')">ഫീഡ് കാണുക →</button>
+          </div>
+        </div>
+        <div id="homeSocialConnectBox"></div>
+      </div>
 
-function renderMembers() {
-  const el = document.getElementById("membersList");
-  if (!el) return;
-  const list = state.members || [];
-  if (!list.length) {
-    el.innerHTML = `<div class="empty-state">ഭാരവാഹികളുടെ വിവരങ്ങൾ ചേർത്തിട്ടില്ല</div>`;
-    return;
-  }
-  el.innerHTML = list
-    .map((m) => {
-      const wa = formatWaLink(m.whatsapp);
-      const ig = formatIgLink(m.instagram);
-      return `
-        <div class="list-item">
+      <div class="card">
+        <div class="card-header"><div class="card-title">🏡 ക്ലബ്ബിനെക്കുറിച്ച്</div><button class="btn btn-soft btn-sm admin-only" onclick="openClubModal()">✏️ എഡിറ്റ് / ലോഗോ</button></div>
+        <div class="club-hero">
+          <div class="club-hero-logo" id="heroLogo">🤝</div>
+          <div><div style="font-weight:700;font-size:15px;color:var(--heading);">ജനഹൃദയ സൗഹൃദ കൂട്ടായ്മ</div><div id="heroPlace" style="font-size:12px;color:var(--text-soft);margin-top:2px;">📍 അംബേദ്കർനഗർ, പന്നിവിഴ, അടൂർ, പത്തനംതിട്ട, കേരളം</div></div>
+        </div>
+        <p id="clubAboutText" style="font-size:13.5px;color:var(--text-soft);white-space:pre-line;"></p>
+        <div id="clubMetaInfo" style="margin-top:10px;font-size:12px;color:var(--muted);"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><div class="card-title">📢 പുതിയ അറിയിപ്പ്</div><button class="btn btn-outline btn-sm" onclick="switchTab('notices')">എല്ലാം കാണുക</button></div>
+        <div id="homeLatestNotice"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><div class="card-title">🎖️ ഭാരവാഹികൾ</div><button class="btn btn-primary btn-sm admin-only" onclick="openCommitteeModal()">+ ചേർക്കുക</button></div>
+        <div id="committeeList"></div>
+      </div>
+    </section>
+
+    <!-- ഇൻസ്റ്റാഗ്രാം ഫീഡ് & സോഷ്യൽ കണക്ട് സെക്ഷൻ -->
+    <section id="sec-social" class="section">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📸 ഇൻസ്റ്റാഗ്രാം ഫീഡ് & സോഷ്യൽ</div>
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-soft btn-sm admin-only" onclick="openSocialConnectModal()">🔗 അക്കൗണ്ട് കണക്ട്</button>
+            <button class="btn btn-primary btn-sm admin-only" onclick="openSocialPostModal()">+ പുതിയ പോസ്റ്റ്</button>
+          </div>
+        </div>
+
+        <div id="socialProfileHeader"></div>
+
+        <div class="pill-tabs">
+          <button class="pill-tab active" onclick="setSocialView('feed', this)">📱 ഫീഡ് (Feed)</button>
+          <button class="pill-tab" onclick="setSocialView('grid', this)">▦ ഗ്രിഡ് (Grid)</button>
+        </div>
+
+        <div id="socialFeedList"></div>
+      </div>
+    </section>
+
+    <!-- ബാലവേദി സെക്ഷൻ -->
+    <section id="sec-balavedi" class="section">
+      <div class="balavedi-hero">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
           <div>
-            <div class="item-title">👤 ${escSafe(m.name)}</div>
-            <div class="item-links">
-              ${wa ? `<a href="${escSafe(wa)}" target="_blank" rel="noopener">💬 WhatsApp</a>` : ""}
-              ${ig ? `<a href="${escSafe(ig)}" target="_blank" rel="noopener">📸 Instagram</a>` : ""}
+            <h2>🎈 ജനഹൃദയ ബാലവേദി 🌟</h2>
+            <p>കുട്ടികളുടെ സർഗ്ഗശേഷി, പഠനം, കളികൾ, ക്വിസ് മത്സരങ്ങൾ!</p>
+          </div>
+          <button class="btn btn-sm" style="background:rgba(255,255,255,0.22);color:#fff;flex-shrink:0;" onclick="switchTab('home')">← ഹോം</button>
+        </div>
+        <div style="margin-top:10px;display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,0.18);padding:8px 12px;border-radius:10px;cursor:pointer;" onclick="switchTab('library')">
+          <span style="font-size:12px;font-weight:600;">📚 കുട്ടികൾക്കുള്ള പുസ്തകങ്ങൾ</span>
+          <span id="balavediBookCount" style="font-size:11.5px;font-weight:700;">ഗ്രന്ഥശാല കാണുക →</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🌈 ബാലവേദി വിഭാഗങ്ങൾ</div>
+          <button class="btn btn-primary btn-sm admin-only" id="balavediAddBtn" onclick="openBalavediModal()">+ ചേർക്കുക</button>
+        </div>
+        <div class="pill-tabs" id="balavediTabs">
+          <button class="pill-tab active" onclick="setBalavediTab('activities', this)">🎨 ആക്ടിവിറ്റികൾ</button>
+          <button class="pill-tab" onclick="setBalavediTab('study', this)">📖 പഠനം</button>
+          <button class="pill-tab" onclick="setBalavediTab('games', this)">🎮 കളികൾ</button>
+          <button class="pill-tab" onclick="setBalavediTab('quiz', this)">🏆 ക്വിസ് മത്സരം</button>
+          <button class="pill-tab" onclick="setBalavediTab('leaders', this)">🎖️ ഭാരവാഹികൾ</button>
+        </div>
+
+        <div id="balavediInteractiveArea"></div>
+        <div id="balavediList"></div>
+      </div>
+    </section>
+
+    <!-- ഗ്രന്ഥശാല സെക്ഷൻ -->
+    <section id="sec-library" class="section">
+      <div class="quote-ad-banner" style="background:linear-gradient(135deg,#312e81 0%,#0f766e 100%);">
+        <div class="quote-ad-top">
+          <span class="quote-ad-badge">📖 <span class="quoteSourceLabel">വായനാ സന്ദേശം</span></span>
+          <button class="btn btn-sm" style="background:rgba(255,255,255,0.16);color:#fff;padding:3px 9px;" onclick="nextQuote()">അടുത്തത് ↻</button>
+        </div>
+        <div class="quote-ad-text quoteTextLabel">“വായന മനുഷ്യനെ പൂർണ്ണനാക്കുന്നു.”</div>
+        <div class="quote-ad-author quoteAuthorLabel">— ഫ്രാൻസിസ് ബേക്കൺ</div>
+      </div>
+
+      <div class="finance-grid">
+        <div class="fin-box fin-bal"><small>ആകെ പുസ്തകങ്ങൾ</small><strong id="bookTotalCount">0</strong></div>
+        <div class="fin-box fin-in"><small>കയ്യിലുള്ളവ</small><strong id="bookAvailCount">0</strong></div>
+        <div class="fin-box" style="background:#d97706;"><small>വായനയിൽ</small><strong id="bookIssuedCount">0</strong></div>
+      </div>
+
+      <div class="card admin-only-card">
+        <div class="card-header">
+          <div class="card-title">➕ പുതിയ പുസ്തകം ചേർക്കുക</div>
+          <button class="btn btn-soft btn-sm" id="bulkToggleBtn" onclick="toggleBulkBookMode()">📝 ഒന്നിച്ച് ചേർക്കാൻ</button>
+        </div>
+        <form id="singleQuickBookForm" onsubmit="saveQuickBook(event)">
+          <div class="filter-row" style="margin-bottom:8px;">
+            <input type="text" id="qbNo" placeholder="നമ്പർ" style="width:85px;flex:none;" />
+            <input type="text" id="qbTitle" placeholder="പുസ്തകത്തിന്റെ പേര് *" required />
+          </div>
+          <div class="filter-row" style="margin-bottom:8px;">
+            <input type="text" id="qbAuthor" placeholder="എഴുത്തുകാരൻ" />
+            <select id="qbCat">
+              <option value="നോവൽ">നോവൽ</option>
+              <option value="കഥ">കഥ</option>
+              <option value="ബാലസാഹിത്യം">ബാലസാഹിത്യം</option>
+              <option value="പഠനം">പഠനം</option>
+              <option value="കവിത">കവിത</option>
+              <option value="ചരിത്രം">ചരിത്രം</option>
+              <option value="മറ്റുള്ളവ">മറ്റുള്ളവ</option>
+            </select>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block" id="qbBtn">➕ ചേർക്കുക</button>
+        </form>
+        <div id="bulkQuickBookForm" style="display:none;">
+          <div class="info-note">ഓരോ വരിയിലും ഓരോ പുസ്തകത്തിന്റെ പേര് നൽകുക (ഉദാ: <strong>ബാല്യകാലസഖി - ബഷീർ</strong>)</div>
+          <div class="form-group">
+            <select id="bulkBookCat">
+              <option value="നോവൽ">നോവൽ</option>
+              <option value="കഥ">കഥ</option>
+              <option value="ബാലസാഹിത്യം">ബാലസാഹിത്യം</option>
+              <option value="പഠനം">പഠനം</option>
+              <option value="മറ്റുള്ളവ">മറ്റുള്ളവ</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <textarea id="bulkBookText" rows="4" placeholder="രണ്ടിലധികം പുസ്തകങ്ങൾ ഇവിടെ പേസ്റ്റ് ചെയ്യുക..."></textarea>
+          </div>
+          <button type="button" class="btn btn-primary btn-block" id="bulkBookBtn" onclick="saveBulkBooks()">✅ എല്ലാം ചേർക്കുക</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📚 ഗ്രന്ഥശാല പുസ്തകങ്ങൾ</div>
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-outline btn-sm" onclick="switchTab('home')">← ഹോം</button>
+            <button class="btn btn-primary btn-sm admin-only" onclick="openBookModal()">+ വിശദമായി</button>
+          </div>
+        </div>
+        <div class="pill-tabs">
+          <button class="pill-tab active" onclick="setBookStatusFilter('all', this)">എല്ലാം</button>
+          <button class="pill-tab" onclick="setBookStatusFilter('available', this)">✅ കയ്യിലുള്ളവ</button>
+          <button class="pill-tab" onclick="setBookStatusFilter('issued', this)">📖 വായനയിൽ</button>
+          <button class="pill-tab" onclick="setBookStatusFilter('readers', this)">👥 വായിച്ചവർ</button>
+        </div>
+        <div class="filter-row">
+          <input type="text" id="bookSearch" placeholder="പുസ്തകം, എഴുത്തുകാരൻ, വായിച്ചയാൾ..." oninput="renderBooks()" />
+          <select id="bookCatFilter" onchange="renderBooks()">
+            <option value="">എല്ലാ വിഭാഗവും</option>
+            <option value="നോവൽ">നോവൽ</option>
+            <option value="കഥ">കഥ</option>
+            <option value="ബാലസാഹിത്യം">ബാലസാഹിത്യം</option>
+            <option value="പഠനം">പഠനം</option>
+            <option value="കവിത">കവിത</option>
+            <option value="ചരിത്രം">ചരിത്രം</option>
+            <option value="മറ്റുള്ളവ">മറ്റുള്ളവ</option>
+          </select>
+        </div>
+        <div id="booksList"></div>
+      </div>
+    </section>
+
+    <!-- പ്രശസ്ത വചനങ്ങൾ (Quotes) സെക്ഷൻ -->
+    <section id="sec-quotes" class="section">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">✨ പ്രശസ്ത എഴുത്തുകാരുടെ വചനങ്ങൾ</div>
+          <button class="btn btn-outline btn-sm" onclick="switchTab('home')">← ഹോം</button>
+        </div>
+        <div class="card admin-only-card" style="background:var(--navy-soft);margin-bottom:14px;">
+          <div style="font-weight:700;font-size:14px;color:var(--heading);margin-bottom:8px;">➕ പുതിയ Quote ചേർക്കുക</div>
+          <form onsubmit="addCustomQuote(event)">
+            <div class="form-group"><input type="text" id="qInputText" placeholder="സന്ദേശം / Quote എഴുതുക *" required /></div>
+            <div class="form-group"><input type="text" id="qInputAuthor" placeholder="എഴുത്തുകാരന്റെ പേര്" /></div>
+            <button type="submit" class="btn btn-primary btn-block">ചേർക്കുക</button>
+          </form>
+        </div>
+        <div style="font-size:13px;font-weight:700;color:var(--heading);margin-bottom:8px;">നമ്മുടെ Quotes</div>
+        <div id="quotesList" style="margin-bottom:14px;"></div>
+        <div style="font-size:13px;font-weight:700;color:var(--heading);margin-bottom:8px;">പ്രശസ്ത വചനങ്ങൾ</div>
+        <div id="famousQuotesList"></div>
+      </div>
+    </section>
+
+    <section id="sec-members" class="section">
+      <div class="card">
+        <div class="card-header"><div class="card-title">👥 അംഗങ്ങൾ & കമ്മിറ്റി മെമ്പേഴ്സ് (<span id="memberCountLabel">0</span>)</div><button class="btn btn-primary btn-sm admin-only" onclick="openMemberModal()">+ പുതിയ അംഗം</button></div>
+        <div class="filter-row">
+          <input type="text" id="memberSearch" placeholder="പേര്, ഫോൺ, സ്ഥലം തിരയുക..." oninput="renderMembers()" />
+          <select id="bloodFilter" onchange="renderMembers()"><option value="">ബ്ലഡ് ഗ്രൂപ്പ്</option><option value="A+">A+</option><option value="A-">A-</option><option value="B+">B+</option><option value="B-">B-</option><option value="O+">O+</option><option value="O-">O-</option><option value="AB+">AB+</option><option value="AB-">AB-</option></select>
+        </div>
+        <div id="membersList"></div>
+      </div>
+    </section>
+
+    <section id="sec-notices" class="section">
+      <div class="card">
+        <div class="card-header"><div class="card-title">📅 അറിയിപ്പുകളും പരിപാടികളും</div><button class="btn btn-primary btn-sm admin-only" onclick="openNoticeModal()">+ ചേർക്കുക</button></div>
+        <div class="pill-tabs"><button class="pill-tab active" onclick="setNoticeFilter('all', this)">എല്ലാം</button><button class="pill-tab" onclick="setNoticeFilter('notice', this)">📢 അറിയിപ്പുകൾ</button><button class="pill-tab" onclick="setNoticeFilter('event', this)">🎉 പരിപാടികൾ</button></div>
+        <div id="noticesList"></div>
+      </div>
+    </section>
+
+    <section id="sec-gallery" class="section">
+      <div class="card">
+        <div class="card-header"><div class="card-title">🖼️ ഫോട്ടോ & വീഡിയോ ഗാലറി</div><button class="btn btn-primary btn-sm admin-only" onclick="openGalleryModal()">+ ഫോട്ടോ / വീഡിയോ</button></div>
+        <div class="pill-tabs"><button class="pill-tab active" onclick="setGalleryFilter('all', this)">എല്ലാം</button><button class="pill-tab" onclick="setGalleryFilter('image', this)">🖼️ ഫോട്ടോകൾ</button><button class="pill-tab" onclick="setGalleryFilter('video', this)">🎬 വീഡിയോകൾ</button></div>
+        <div id="galleryGrid" class="gallery-grid"></div>
+      </div>
+    </section>
+
+    <section id="sec-accounts" class="section">
+      <div class="finance-grid">
+        <div class="fin-box fin-in"><small>ആകെ വരവ്</small><strong id="accTotalIn">₹0</strong></div>
+        <div class="fin-box fin-out"><small>ആകെ ചെലവ്</small><strong id="accTotalOut">₹0</strong></div>
+        <div class="fin-box fin-bal"><small>ബാക്കി തുക</small><strong id="accBalance">₹0</strong></div>
+      </div>
+      <div class="card"><div class="card-header"><div class="card-title">💳 വരിസംഖ്യ / സംഭാവന</div><button class="btn btn-soft btn-sm admin-only" onclick="openUpiModal()">✏️ UPI മാറ്റുക</button></div><div class="upi-box" id="upiDisplayBox"></div></div>
+      <div class="card"><div class="card-header"><div class="card-title">📒 വരവ് - ചെലവ് കണക്കുകൾ</div><button class="btn btn-primary btn-sm admin-only" onclick="openAccountModal()">+ പുതിയ കണക്ക്</button></div><div id="accountsList"></div></div>
+    </section>
+
+    <section id="sec-sports" class="section">
+      <div class="card">
+        <div class="card-header"><div class="card-title">⚽ സ്പോർട്സ് (Sports)</div><div style="display:flex;gap:6px;"><button class="btn btn-outline btn-sm" onclick="switchTab('home')">← ഹോം</button><button class="btn btn-primary btn-sm admin-only" onclick="openSectionModal('sports')">+ ചേർക്കുക</button></div></div>
+        <div class="filter-row"><input type="text" id="sportsSearch" placeholder="മത്സരം, വിവരണം തിരയുക..." oninput="renderClubSection('sports')" /><select id="sportsCatFilter" onchange="renderClubSection('sports')"><option value="">എല്ലാ ഇനങ്ങളും</option><option value="ഫുട്ബോൾ">⚽ ഫുട്ബോൾ</option><option value="ക്രിക്കറ്റ്">🏏 ക്രിക്കറ്റ്</option><option value="വോളിബോൾ">🏐 വോളിബോൾ</option><option value="ബാഡ്മിന്റൺ">🏸 ബാഡ്മിന്റൺ</option><option value="അത്‌ലറ്റിക്സ്">🏃 അത്‌ലറ്റിക്സ്</option><option value="മറ്റുള്ളവ">🏆 മറ്റുള്ളവ</option></select></div>
+        <div id="sportsList"></div>
+      </div>
+    </section>
+
+    <section id="sec-arts" class="section">
+      <div class="card">
+        <div class="card-header"><div class="card-title">🎨 ആർട്സ് (Arts)</div><div style="display:flex;gap:6px;"><button class="btn btn-outline btn-sm" onclick="switchTab('home')">← ഹോം</button><button class="btn btn-primary btn-sm admin-only" onclick="openSectionModal('arts')">+ ചേർക്കുക</button></div></div>
+        <div class="filter-row"><input type="text" id="artsSearch" placeholder="കലാപരിപാടി തിരയുക..." oninput="renderClubSection('arts')" /><select id="artsCatFilter" onchange="renderClubSection('arts')"><option value="">എല്ലാം</option><option value="സംഗീതം">🎵 സംഗീതം</option><option value="നൃത്തം">💃 നൃത്തം</option><option value="നാടകം">🎭 നാടകം</option><option value="ചിത്രരചന">🖌️ ചിത്രരചന</option><option value="കലാമേള">🎪 കലാമേള</option><option value="മറ്റുള്ളവ">✨ മറ്റുള്ളവ</option></select></div>
+        <div id="artsList"></div>
+      </div>
+    </section>
+
+    <section id="sec-charity" class="section">
+      <div class="card">
+        <div class="card-header"><div class="card-title">❤️ ചാരിറ്റി (Charity)</div><div style="display:flex;gap:6px;"><button class="btn btn-outline btn-sm" onclick="switchTab('home')">← ഹോം</button><button class="btn btn-primary btn-sm admin-only" onclick="openSectionModal('charity')">+ ചേർക്കുക</button></div></div>
+        <div class="filter-row"><input type="text" id="charitySearch" placeholder="ചാരിറ്റി പ്രവർത്തനങ്ങൾ തിരയുക..." oninput="renderClubSection('charity')" /><select id="charityCatFilter" onchange="renderClubSection('charity')"><option value="">എല്ലാം</option><option value="ചികിത്സാ സഹായം">🏥 ചികിത്സാ സഹായം</option><option value="വിദ്യാഭ്യാസം">📚 വിദ്യാഭ്യാസം</option><option value="ഭക്ഷ്യ വിതരണം">🍲 ഭക്ഷ്യ വിതരണം</option><option value="രക്തദാനം">🩸 രക്തദാനം</option><option value="മറ്റുള്ളവ">❤️ മറ്റുള്ളവ</option></select></div>
+        <div id="charityList"></div>
+      </div>
+    </section>
+
+    <section id="sec-sponsors" class="section">
+      <div class="card">
+        <div class="card-header"><div class="card-title">🤝 സ്പോൺസർമാർ (Sponsors)</div><div style="display:flex;gap:6px;"><button class="btn btn-outline btn-sm" onclick="switchTab('home')">← ഹോം</button><button class="btn btn-primary btn-sm admin-only" onclick="openSponsorsModal()">+ ചേർക്കുക</button></div></div>
+        <div id="sponsorsList"></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="home" onclick="switchTab('home')"><span class="ico">🏠</span><span>ഹോം</span></button>
+    <button class="nav-btn" data-tab="social" onclick="switchTab('social')"><span class="ico">📸</span><span>സോഷ്യൽ</span></button>
+    <button class="nav-btn" data-tab="balavedi" onclick="switchTab('balavedi')"><span class="ico">🎈</span><span>ബാലവേദി</span></button>
+    <button class="nav-btn" data-tab="library" onclick="switchTab('library')"><span class="ico">📚</span><span>ഗ്രന്ഥശാല</span></button>
+    <button class="nav-btn" data-tab="members" onclick="switchTab('members')"><span class="ico">👥</span><span>അംഗങ്ങൾ</span></button>
+  </nav>
+
+  <div class="modal-backdrop" id="modalBackdrop" onclick="if(event.target===this && !modalLocked) closeModal()">
+    <div class="modal">
+      <div class="modal-head"><h3 id="modalTitle">വിവരങ്ങൾ</h3><button class="close-x" id="modalCloseBtn" onclick="closeModal()">×</button></div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const DEFAULT_LOGO = "IMG_20261201_061425.jpg";
+    const GH_REPO = "dofajay/janahridaya-club";
+    const DEFAULT_APK_URL = `https://github.com/${GH_REPO}/releases/latest/download/Janahridaya-Club.apk`;
+    const RAW_VC = "__APP_VERSION_CODE__", RAW_VN = "__APP_VERSION_NAME__";
+    const APP_VERSION_CODE = /^\d+$/.test(RAW_VC) ? Number(RAW_VC) : 0;
+    const APP_VERSION_NAME = RAW_VN.startsWith("__") ? "Web" : RAW_VN;
+
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyAY-xPQ9RZW7gNL2R1iDMZ4wBFFX15ZR38",
+      authDomain: "janahridaya-club.firebaseapp.com",
+      projectId: "janahridaya-club",
+      storageBucket: "janahridaya-club.firebasestorage.app",
+      messagingSenderId: "1026746615793",
+      appId: "1:1026746615793:web:cc06f3f25dccf82e586650"
+    };
+
+    const PRESET_THEMES = [
+      { id: "default", name: "ക്ലബ്ബ് ഡിഫോൾട്ട്", navy: "#0a2540", primary: "#0b4f32", bg: "#f4f7f9", dark: false },
+      { id: "royal", name: "റോയൽ ബ്ലൂ & ഗോൾഡ്", navy: "#1e3a8a", primary: "#b45309", bg: "#f0f4ff", dark: false },
+      { id: "maroon", name: "മറൂൺ & റെഡ്", navy: "#7f1d1d", primary: "#b91c1c", bg: "#fdf6f6", dark: false },
+      { id: "emerald", name: "എമറാൾഡ് & ടീൽ", navy: "#064e3b", primary: "#0d9488", bg: "#f0fdfa", dark: false },
+      { id: "purple", name: "പർപ്പിൾ & വൈലറ്റ്", navy: "#4c1d95", primary: "#7c3aed", bg: "#f5f3ff", dark: false },
+      { id: "saffron", name: "ഓറഞ്ച് & നേവി", navy: "#0f172a", primary: "#ea580c", bg: "#fff7ed", dark: false },
+      { id: "rose", name: "പിങ്ക് & റോസ്", navy: "#831843", primary: "#db2777", bg: "#fdf2f8", dark: false },
+      { id: "ocean", name: "സമുദ്ര നീല", navy: "#0c4a6e", primary: "#0284c7", bg: "#f0f9ff", dark: false },
+      { id: "gold", name: "ബ്ലാക്ക് & ഗോൾഡ്", navy: "#18181b", primary: "#ca8a04", bg: "#f4f4f5", dark: false },
+      { id: "dark", name: "ഡാർക്ക് മോഡ് (Dark)", navy: "#1e293b", primary: "#10b981", bg: "#0b1120", dark: true }
+    ];
+
+    const FAMOUS_QUOTES = [
+      { text: "വായന മനുഷ്യനെ പൂർണ്ണനാക്കുന്നു.", author: "ഫ്രാൻസിസ് ബേക്കൺ", source: "പ്രശസ്ത എഴുത്തുകാർ" },
+      { text: "പുസ്തകങ്ങൾ തുറക്കുന്ന വാതിലുകളിലൂടെ ലോകം മുഴുവൻ കാണാം.", author: "എം.ടി. വാസുദേവൻ നായർ", source: "പ്രശസ്ത എഴുത്തുകാർ" },
+      { text: "വായിക്കുന്നവൻ ആയിരം ജീവിതങ്ങൾ ജീവിക്കുന്നു.", author: "ജോർജ്ജ് ആർ.ആർ. മാർട്ടിൻ", source: "പ്രശസ്ത എഴുത്തുകാർ" },
+      { text: "നല്ല പുസ്തകങ്ങൾ നല്ല സുഹൃത്തുക്കളാണ്.", author: "എ.പി.ജെ. അബ്ദുൾ കലാം", source: "പ്രശസ്ത എഴുത്തുകാർ" },
+      { text: "സ്വപ്നം കാണുക, സ്വപ്നങ്ങൾ ചിന്തകളാകും, ചിന്തകൾ പ്രവൃത്തികളാകും.", author: "എ.പി.ജെ. അബ്ദുൾ കലാം", source: "പ്രശസ്ത എഴുത്തുകാർ" },
+      { text: "വിദ്യ കൊണ്ട് പ്രബുദ്ധരാകുക, സംഘടന കൊണ്ട് ശക്തരാകുക.", author: "ശ്രീനാരായണ ഗുരു", source: "മഹത് വചനങ്ങൾ" }
+    ];
+
+    const STARTER_QUIZ = [
+      { question: "ഇന്ത്യയുടെ ദേശീയ പക്ഷി ഏതാണ്?", options: ["മയിൽ", "കാക്ക", "പ്രാവ്", "തത്ത"], answerIndex: 0 },
+      { question: "കേരളത്തിന്റെ ഔദ്യോഗിക മൃഗം ഏത്?", options: ["കടുവ", "ആന", "സിംഹം", "മാൻ"], answerIndex: 1 },
+      { question: "ഒരു വർഷത്തിൽ എത്ര മാസങ്ങളുണ്ട്?", options: ["10", "11", "12", "13"], answerIndex: 2 },
+      { question: "മഴവില്ലിൽ എത്ര നിറങ്ങളുണ്ട്?", options: ["5", "6", "7", "8"], answerIndex: 2 },
+      { question: "കുട്ടികളുടെ ദിനം (Children's Day) എന്നാണ്?", options: ["നവംബർ 14", "ജനുവരി 26", "ആഗസ്റ്റ് 15", "ഒക്ടോബർ 2"], answerIndex: 0 }
+    ];
+
+    const SECTION_META = {
+      sports: { label: "സ്പോർട്സ്", cats: ["ഫുട്ബോൾ","ക്രിക്കറ്റ്","വോളിബോൾ","ബാഡ്മിന്റൺ","അത്‌ലറ്റിക്സ്","മറ്റുള്ളവ"], highlightLabel: "🏆 വിജയികൾ / ഫലം", empty: "സ്പോർട്സ് വിവരങ്ങൾ ചേർത്തിട്ടില്ല" },
+      arts: { label: "ആർട്സ്", cats: ["സംഗീതം","നൃത്തം","നാടകം","ചിത്രരചന","കലാമേള","മറ്റുള്ളവ"], highlightLabel: "🎭 കലാകാരന്മാർ / പ്രത്യേകത", empty: "ആർട്സ് വിവരങ്ങൾ ചേർത്തിട്ടില്ല" },
+      charity: { label: "ചാരിറ്റി", cats: ["ചികിത്സാ സഹായം","വിദ്യാഭ്യാസം","ഭക്ഷ്യ വിതരണം","രക്തദാനം","മറ്റുള്ളവ"], highlightLabel: "❤️ സഹായ വിവരം / തുക", empty: "ചാരിറ്റി വിവരങ്ങൾ ചേർത്തിട്ടില്ല" }
+    };
+
+    let db = null, auth = null, isAdmin = false, noticeFilter = "all", galleryFilter = "all";
+    let bookStatusFilter = "all", balavediTab = "activities", quoteIndex = 0, socialView = "feed";
+    let modalLocked = false, latestUpdateInfo = null, updateAlertShown = false, cachedGhRelease = null, lastUpdateStamp = 0;
+    let currentTab = "home";
+
+    // Kids Games State
+    let activeKidsGame = "memory";
+    let memCards = [], memFlipped = [], memMatched = 0, memMoves = 0, memLock = false;
+    let tttBoard = Array(9).fill(""), tttTurn = "X", tttOver = false;
+    let mathQ = { a: 3, b: 4, op: "+", ans: 7 }, mathScore = 0;
+    let quizActive = false, quizList = [], quizIdx = 0, quizScore = 0, quizAnswered = false;
+
+    let state = {
+      settings: {
+        logoImage: DEFAULT_LOGO,
+        about: "അംബേദ്കർനഗർ, പന്നിവിഴ, അടൂർ, പത്തനംതിട്ട, കേരളം ആസ്ഥാനമായി 2026-ൽ പ്രവർത്തനമാരംഭിച്ച ജനഹൃദയ സൗഹൃദ കൂട്ടായ്മയുടെ ഔദ്യോഗിക ആപ്പിലേക്ക് സ്വാഗതം.",
+        place: "അംബേദ്കർനഗർ, പന്നിവിഴ, അടൂർ, പത്തനംതിട്ട, കേരളം",
+        established: "2026", phone: "", upiId: "", upiName: "ജനഹൃദയ സൗഹൃദ കൂട്ടായ്മ", qrImage: "",
+        instagramHandle: "", instagramUrl: "", facebookUrl: "",
+        cloudinaryCloud: "", cloudinaryPreset: "", defaultTheme: null,
+        updateVersionCode: 0, updateVersionName: "", updateApkUrl: "", updateNotes: "", forceUpdate: false, updateNotifiedAt: 0
+      },
+      committee: [], members: [], notices: [], gallery: [], accounts: [],
+      sports: [], arts: [], charity: [], sponsors: [],
+      balavedi: [], balavediQuiz: [], books: [], customQuotes: [], socialPosts: []
+    };
+
+    function initApp() {
+      loadInitialTheme();
+      document.getElementById("drawerVerTag").textContent = APP_VERSION_CODE ? `v${APP_VERSION_NAME}` : "Web";
+      firebase.initializeApp(FIREBASE_CONFIG);
+      auth = firebase.auth(); db = firebase.firestore();
+      auth.onAuthStateChanged(user => { isAdmin = !!user; updateAdminUI(); });
+      subscribeFirestore();
+      initMemoryGame();
+      newMathQuestion();
+      renderAll();
+      setInterval(nextQuote, 6500);
+      setTimeout(() => checkAppUpdate(false), 1800);
+      if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+    }
+
+    function subscribeFirestore() {
+      db.collection("settings").doc("club_info").onSnapshot(doc => {
+        if (doc.exists) {
+          const data = doc.data();
+          const newStamp = Number(data.updateNotifiedAt) || 0;
+          const oldCode = Number(state.settings.updateVersionCode) || 0;
+          const newCode = Number(data.updateVersionCode) || 0;
+          state.settings = { ...state.settings, ...data, logoImage: data.logoImage || DEFAULT_LOGO };
+          if (data.defaultTheme && !localStorage.getItem("janahridaya_theme")) applyTheme(data.defaultTheme, false);
+          if ((newStamp && newStamp !== lastUpdateStamp && lastUpdateStamp !== 0) || (newCode > oldCode && oldCode > 0)) {
+            updateAlertShown = false;
+            sendBrowserUpdateNotification(data);
+          }
+          if (newStamp) lastUpdateStamp = newStamp;
+          renderAll();
+          evaluateUpdate(false);
+        }
+      });
+      ["committee","members","notices","gallery","accounts","sports","arts","charity","sponsors","balavedi","balavediQuiz","books","customQuotes","socialPosts"].forEach(col => {
+        db.collection(col).onSnapshot(snap => {
+          state[col] = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          renderAll();
+        });
+      });
+    }
+
+    function sendBrowserUpdateNotification(s) {
+      const msg = `വേർഷൻ ${s.updateVersionName || s.updateVersionCode} ഇപ്പോൾ ഡൗൺലോഡ് ചെയ്യാം!`;
+      if ("Notification" in window && Notification.permission === "granted") {
+        try { new Notification("🚀 ജനഹൃദയ ആപ്പ് അപ്‌ഡേറ്റ്!", { body: msg }); } catch {}
+      }
+      showToast("🚀 പുതിയ ആപ്പ് അപ്‌ഡേറ്റ് വന്നിട്ടുണ്ട്!");
+    }
+
+    async function checkAppUpdate(manual = false) {
+      if (manual) showToast("അപ്‌ഡേറ്റ് പരിശോധിക്കുന്നു...");
+      try {
+        const res = await fetch(`https://api.github.com/repos/${GH_REPO}/releases/latest`, { cache: "no-store" });
+        if (res.ok) cachedGhRelease = await res.json();
+      } catch {}
+      evaluateUpdate(manual);
+    }
+
+    function evaluateUpdate(manual) {
+      const s = state.settings, gh = cachedGhRelease;
+      let ghCode = 0, ghName = "", ghUrl = DEFAULT_APK_URL, ghNotes = "";
+      if (gh && gh.tag_name) {
+        const m = String(gh.tag_name).match(/(\d+)$/);
+        ghCode = m ? Number(m[1]) : 0; ghName = gh.tag_name.replace(/^v/i, "");
+        const asset = (gh.assets || []).find(a => (a.name || "").toLowerCase().endsWith(".apk"));
+        if (asset && asset.browser_download_url) ghUrl = asset.browser_download_url;
+        ghNotes = gh.body || "";
+      }
+      const fsCode = Number(s.updateVersionCode) || 0;
+      const remoteCode = Math.max(ghCode, fsCode);
+      const remoteName = fsCode >= ghCode && s.updateVersionName ? s.updateVersionName : (ghName || `1.0.${remoteCode}`);
+      const remoteUrl = (s.updateApkUrl || "").trim() || ghUrl || DEFAULT_APK_URL;
+      const remoteNotes = (s.updateNotes || "").trim() || ghNotes || "പുതിയ ഫീച്ചറുകളും മെച്ചപ്പെടുത്തലുകളും ഉൾപ്പെടുത്തിയിട്ടുണ്ട്.";
+      const force = !!s.forceUpdate;
+      const seenStamp = Number(localStorage.getItem("seen_update_stamp") || "0");
+      const hasNewBroadcast = (Number(s.updateNotifiedAt) || 0) > seenStamp && remoteCode > 0;
+
+      if ((remoteCode > 0 && APP_VERSION_CODE > 0 && remoteCode > APP_VERSION_CODE) || hasNewBroadcast) {
+        latestUpdateInfo = { code: remoteCode, name: remoteName, url: remoteUrl, notes: remoteNotes, force, stamp: Number(s.updateNotifiedAt) || 0 };
+        document.getElementById("updateBanner").classList.add("show");
+        document.getElementById("updateBannerSub").textContent = `വേർഷൻ ${remoteName} (Build #${remoteCode}) ഡൗൺലോഡ് ചെയ്യാം`;
+        if (manual || force || !updateAlertShown) {
+          updateAlertShown = true;
+          if (latestUpdateInfo.stamp) localStorage.setItem("seen_update_stamp", String(latestUpdateInfo.stamp));
+          showUpdateModal();
+        }
+      } else {
+        document.getElementById("updateBanner").classList.remove("show");
+        if (manual) {
+          if (APP_VERSION_CODE === 0) {
+            openModal("📱 ആപ്പ് വേർഷൻ (APK ഡൗൺലോഡ്)", `<div class="info-note">നിങ്ങൾ ഇപ്പോൾ Web വേർഷനിലാണ്. ഏറ്റവും പുതിയ Android APK (v${esc(remoteName || "Latest")}) ഇവിടെ നിന്ന് ഡൗൺലോഡ് ചെയ്യാം.</div><a href="${safeUrl(remoteUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-block">⬇️ പുതിയ APK ഡൗൺലോഡ് ചെയ്യുക</a>`);
+          } else { showToast(`✅ നിങ്ങൾ ഏറ്റവും പുതിയ വേർഷൻ (v${APP_VERSION_NAME}) ആണ് ഉപയോഗിക്കുന്നത്!`); }
+        }
+      }
+    }
+
+    function showUpdateModal() {
+      if (!latestUpdateInfo) return;
+      const u = latestUpdateInfo;
+      openModal("🚀 പുതിയ ആപ്പ് അപ്‌ഡേറ്റ് ലഭ്യമാണ്!", `
+        <div class="info-note"><div><strong>ഇപ്പോഴത്തെ വേർഷൻ:</strong> v${esc(APP_VERSION_NAME)} (Build #${APP_VERSION_CODE})</div><div style="margin-top:4px;color:var(--primary-text);"><strong>പുതിയ വേർഷൻ:</strong> v${esc(u.name)} (Build #${u.code})</div></div>
+        <div style="font-size:13px;color:var(--text-soft);margin-bottom:14px;white-space:pre-line;"><strong>മാറ്റങ്ങൾ:</strong>\n${esc(u.notes)}</div>
+        <a href="${safeUrl(u.url)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-block">⬇️ ഡൗൺലോഡ് ചെയ്ത് ഇൻസ്റ്റാൾ ചെയ്യുക</a>
+        <div style="font-size:11.5px;color:var(--muted);margin-top:10px;line-height:1.45;">* ഡൗൺലോഡ് പൂർത്തിയായ ശേഷം നോട്ടിഫിക്കേഷനിൽ തൊട്ട് <strong>Install / Update</strong> നൽകുക.</div>
+        <div style="display:flex;gap:8px;margin-top:12px;"><button type="button" class="btn btn-soft btn-sm" style="flex:1;" onclick="copyUpdateLink()">📋 ലിങ്ക് കോപ്പി</button>${u.force ? "" : `<button type="button" class="btn btn-outline btn-sm" style="flex:1;" onclick="closeModal()">പിന്നീട്</button>`}</div>`, u.force);
+    }
+    function copyUpdateLink() { if (!latestUpdateInfo?.url) return; navigator.clipboard?.writeText(latestUpdateInfo.url); showToast("ഡൗൺലോഡ് ലിങ്ക് കോപ്പി ചെയ്തു!"); }
+
+    async function saveRecord(col, obj) {
+      if (obj.id) { const { id, ...rest } = obj; await db.collection(col).doc(id).set(rest, { merge: true }); }
+      else { await db.collection(col).add(obj); }
+    }
+    async function removeRecord(col, id) {
+      if (!id) return;
+      if (!confirm("ഈ വിവരം നീക്കം ചെയ്യണമെന്ന് ഉറപ്പാണോ?")) return;
+      try { await db.collection(col).doc(id).delete(); showToast("നീക്കം ചെയ്തു!"); } catch (err) { alert("പിശക്: " + err.message); }
+    }
+    async function saveClubSettings(newSettings) { await db.collection("settings").doc("club_info").set({ ...state.settings, ...newSettings }, { merge: true }); }
+
+    function renderAll() {
+      renderBrandAndLogo(); renderHome(); renderSocial(); renderCommittee(); renderMembers();
+      renderNotices(); renderGallery(); renderAccounts();
+      renderClubSection("sports"); renderClubSection("arts"); renderClubSection("charity"); renderSponsors();
+      renderBalavedi(); renderBooks(); renderQuoteBanner(); renderQuotesList();
+    }
+
+    function renderBrandAndLogo() {
+      const logo = state.settings.logoImage || DEFAULT_LOGO;
+      ["headerLogo","heroLogo","drawerLogo"].forEach(id => {
+        const el = document.getElementById(id);
+        if (logo) { el.classList.add("has-img"); el.innerHTML = `<img src="${safeUrl(logo)}" alt="Logo" />`; }
+        else { el.classList.remove("has-img"); el.innerHTML = "🤝"; }
+      });
+      if (logo) { document.getElementById("dynamicFavicon").href = logo; document.getElementById("dynamicAppleIcon").href = logo; }
+      const place = state.settings.place || "അംബേദ്കർനഗർ, പന്നിവിഴ, അടൂർ, പത്തനംതിട്ട, കേരളം";
+      document.getElementById("headerSub").textContent = place; document.getElementById("heroPlace").textContent = "📍 " + place;
+    }
+
+    function renderHome() {
+      document.getElementById("statMembers").textContent = state.members.length;
+      document.getElementById("statNotices").textContent = state.notices.length;
+      document.getElementById("statBalance").textContent = "₹" + calcBalance().balance.toLocaleString("en-IN");
+      document.getElementById("clubAboutText").textContent = state.settings.about || "";
+      const phoneHtml = state.settings.phone ? `&nbsp;•&nbsp; 📞 <a href="tel:${esc(state.settings.phone)}" style="color:var(--primary-text);font-weight:600;text-decoration:none;">${esc(state.settings.phone)}</a>` : "";
+      document.getElementById("clubMetaInfo").innerHTML = `📅 സ്ഥാപിത വർഷം: <strong>${esc(state.settings.established || "2026")}</strong> ${phoneHtml}`;
+      const latest = [...state.notices].sort((a, b) => (b.date || "").localeCompare(a.date || ""))[0];
+      document.getElementById("homeLatestNotice").innerHTML = latest
+        ? `<div style="font-weight:700;font-size:14px;color:var(--heading);">${esc(latest.title)}</div><div style="font-size:12px;color:var(--muted);margin:3px 0 6px;">📅 ${esc(latest.date || "")} ${latest.venue ? "• 📍 " + esc(latest.venue) : ""}</div><div style="font-size:13px;color:var(--text-soft);">${esc(latest.details || "")}</div>`
+        : `<div class="empty-state">പുതിയ അറിയിപ്പുകളൊന്നുമില്ല</div>`;
+
+      const igUrl = formatIgLink(state.settings.instagramUrl || state.settings.instagramHandle || "");
+      const fbUrl = formatFbLink(state.settings.facebookUrl || "");
+      const homeSocEl = document.getElementById("homeSocialConnectBox");
+      if (homeSocEl) {
+        if (!igUrl && !fbUrl) {
+          homeSocEl.innerHTML = `<div style="font-size:12.5px;color:var(--muted);">ക്ലബ്ബിന്റെ Instagram / Facebook അക്കൗണ്ടുകൾ ഇതുവരെ കണക്ട് ചെയ്തിട്ടില്ല. ${isAdmin ? "മുകളിലെ <strong>🔗 കണക്ട്</strong> ബട്ടൺ വഴി ചേർക്കാം." : ""}</div>`;
+        } else {
+          homeSocEl.innerHTML = `<div class="social-connect-row">${igUrl ? `<a class="btn social-btn-ig" target="_blank" rel="noopener" href="${safeUrl(igUrl)}">📸 Instagram ഫോളോ</a>` : `<button class="btn btn-soft" onclick="switchTab('social')">📸 IG ഫീഡ്</button>`}${fbUrl ? `<a class="btn social-btn-fb" target="_blank" rel="noopener" href="${safeUrl(fbUrl)}">📘 Facebook പേജ്</a>` : `<button class="btn btn-soft" onclick="switchTab('social')">📱 സോഷ്യൽ ഫീഡ്</button>`}</div>`;
+        }
+      }
+    }
+
+    function formatIgLink(val) {
+      const v = String(val || "").trim();
+      if (!v) return "";
+      if (/^https?:\/\//i.test(v)) return v;
+      return `https://www.instagram.com/${v.replace(/^@/, "")}/`;
+    }
+    function formatFbLink(val) {
+      const v = String(val || "").trim();
+      if (!v) return "";
+      if (/^https?:\/\//i.test(v)) return v;
+      return `https://www.facebook.com/${v.replace(/^@/, "")}`;
+    }
+
+    // ==================== ഇൻസ്റ്റാഗ്രാം ഫീഡ് & സോഷ്യൽ ====================
+    function setSocialView(view, btn) {
+      socialView = view;
+      if (btn && btn.parentElement) {
+        btn.parentElement.querySelectorAll(".pill-tab").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+      }
+      renderSocial();
+    }
+
+    function getLikedPosts() {
+      try { return JSON.parse(localStorage.getItem("liked_social_posts") || "{}"); } catch { return {}; }
+    }
+
+    function toggleSocialLike(id) {
+      const likedMap = getLikedPosts();
+      const already = !!likedMap[id];
+      likedMap[id] = !already;
+      localStorage.setItem("liked_social_posts", JSON.stringify(likedMap));
+      const post = state.socialPosts.find(x => x.id === id);
+      if (post) {
+        post.likes = Math.max(0, (Number(post.likes) || 0) + (already ? -1 : 1));
+        renderSocial();
+      }
+      try {
+        db.collection("socialPosts").doc(id).update({ likes: firebase.firestore.FieldValue.increment(already ? -1 : 1) }).catch(() => {});
+      } catch {}
+    }
+
+    function shareSocialPost(id) {
+      const p = state.socialPosts.find(x => x.id === id); if (!p) return;
+      const link = p.igPostUrl || p.fbPostUrl || formatIgLink(state.settings.instagramUrl || state.settings.instagramHandle || "") || "";
+      const txt = `${p.caption || "ജനഹൃദയ സൗഹൃദ കൂട്ടായ്മ"}${link ? "\n" + link : ""}`;
+      if (navigator.share) navigator.share({ title: "ജനഹൃദയ സൗഹൃദ കൂട്ടായ്മ", text: txt }).catch(() => {});
+      else window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, "_blank");
+    }
+
+    function renderSocial() {
+      const profEl = document.getElementById("socialProfileHeader");
+      const listEl = document.getElementById("socialFeedList");
+      if (!profEl || !listEl) return;
+
+      const s = state.settings;
+      const logo = s.logoImage || DEFAULT_LOGO;
+      const handleRaw = (s.instagramHandle || "").trim();
+      const handle = handleRaw ? (handleRaw.startsWith("@") ? handleRaw : "@" + handleRaw) : "@janahridaya_club";
+      const igUrl = formatIgLink(s.instagramUrl || handleRaw);
+      const fbUrl = formatFbLink(s.facebookUrl || "");
+      const posts = [...(state.socialPosts || [])].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+      profEl.innerHTML = `
+        <div class="ig-profile-card">
+          <div class="ig-ring"><div class="ig-ring-inner"><img src="${safeUrl(logo)}" alt="Club" /></div></div>
+          <div style="flex:1;min-width:0;">
+            <div style="font-weight:700;font-size:14.5px;color:var(--heading);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(handle)}</div>
+            <div style="font-size:12px;color:var(--muted);">📸 ${posts.length} പോസ്റ്റുകൾ • ജനഹൃദയ കൂട്ടായ്മ</div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">
+              ${igUrl ? `<a class="btn btn-sm social-btn-ig" target="_blank" rel="noopener" href="${safeUrl(igUrl)}">📸 Instagram</a>` : ""}
+              ${fbUrl ? `<a class="btn btn-sm social-btn-fb" target="_blank" rel="noopener" href="${safeUrl(fbUrl)}">📘 Facebook</a>` : ""}
+              ${(!igUrl && !fbUrl) ? `<span style="font-size:11.5px;color:var(--muted);">IG / FB അക്കൗണ്ട് കണക്ട് ചെയ്യൂ</span>` : ""}
             </div>
           </div>
-          <button type="button" class="btn-icon" onclick="deleteMemberContact('${escSafe(m.id)}')" title="നീക്കം ചെയ്യുക">🗑️</button>
-        </div>`;
-    })
-    .join("");
-}
-
-// 5. പ്രശസ്ത എഴുത്തുകാരുടെ Quotes + സ്വന്തം Quotes
-function getAllQuotes() {
-  return [
-    ...FAMOUS_QUOTES,
-    ...(state.customQuotes || []).map((q) => ({
-      text: q.text,
-      author: q.author || "ക്ലബ്",
-      source: "നമ്മുടെ Quote",
-      id: q.id
-    }))
-  ];
-}
-
-function renderQuoteBanner() {
-  const list = getAllQuotes();
-  if (!list.length) return;
-  quoteIndex = ((quoteIndex % list.length) + list.length) % list.length;
-  const q = list[quoteIndex];
-  const srcEl = document.getElementById("quoteSource");
-  const txtEl = document.getElementById("quoteText");
-  const autEl = document.getElementById("quoteAuthor");
-  if (srcEl) srcEl.textContent = q.source;
-  if (txtEl) txtEl.textContent = `“${q.text}”`;
-  if (autEl) autEl.textContent = `— ${q.author}`;
-}
-
-function nextQuote() {
-  quoteIndex++;
-  renderQuoteBanner();
-}
-
-async function addCustomQuote(e) {
-  e.preventDefault();
-  const txtEl = document.getElementById("qInputText");
-  const autEl = document.getElementById("qInputAuthor");
-  const text = (txtEl?.value || "").trim();
-  const author = (autEl?.value || "").trim();
-  if (!text) return;
-
-  const obj = { id: uid(), text, author, createdAt: Date.now() };
-  if (typeof saveRecord === "function") await saveRecord("customQuotes", obj);
-  state.customQuotes = [obj, ...(state.customQuotes || [])];
-  persistLocal("customQuotes");
-
-  if (txtEl) txtEl.value = "";
-  if (autEl) autEl.value = "";
-  notify("Quote ചേർത്തു!");
-  renderQuotesList();
-  renderQuoteBanner();
-}
-
-function deleteCustomQuote(id) {
-  state.customQuotes = (state.customQuotes || []).filter((q) => q.id !== id);
-  persistLocal("customQuotes");
-  renderQuotesList();
-  renderQuoteBanner();
-}
-
-function renderQuotesList() {
-  const el = document.getElementById("quotesList");
-  if (!el) return;
-  const list = state.customQuotes || [];
-  if (!list.length) {
-    el.innerHTML = `<div class="empty-state">സ്വന്തമായി Quotes ചേർത്തിട്ടില്ല</div>`;
-    return;
-  }
-  el.innerHTML = list
-    .map(
-      (q) => `
-      <div class="list-item">
-        <div>
-          <div class="item-title">“${escSafe(q.text)}”</div>
-          <div class="item-sub">— ${escSafe(q.author || "ക്ലബ്")}</div>
         </div>
-        <button type="button" class="btn-sm" onclick="deleteCustomQuote('${escSafe(q.id)}')">🗑️ നീക്കം</button>
-      </div>`
-    )
-    .join("");
-}
+      `;
 
-// 6. ഗ്രന്ഥശാല (പുസ്തകങ്ങൾ, വായിച്ച ആളുകളുടെ പേര് & തീയതി)
-function setBookStatusFilter(status, btn) {
-  bookStatusFilter = status;
-  if (btn && btn.parentElement) {
-    btn.parentElement.querySelectorAll(".pill-tab").forEach((b) => b.classList.remove("active"));
-    btn.classList.add("active");
-  }
-  renderBooks();
-}
+      if (!posts.length) {
+        listEl.innerHTML = `<div class="empty-state">സോഷ്യൽ ഫീഡിൽ പോസ്റ്റുകളൊന്നുമില്ല.${isAdmin ? "<br/>മുകളിലെ <strong>+ പുതിയ പോസ്റ്റ്</strong> ബട്ടൺ വഴി ഫോട്ടോകളും ക്യാപ്ഷനും ചേർക്കാം!" : ""}</div>`;
+        return;
+      }
 
-function toggleBulkBookMode() {
-  const s = document.getElementById("singleQuickBookForm");
-  const b = document.getElementById("bulkQuickBookForm");
-  const btn = document.getElementById("bulkToggleBtn");
-  if (!s || !b) return;
-  const showBulk = b.style.display === "none";
-  s.style.display = showBulk ? "none" : "block";
-  b.style.display = showBulk ? "block" : "none";
-  if (btn) btn.textContent = showBulk ? "✍️ ഒറ്റ പുസ്തകം ചേർക്കാൻ" : "📝 ഒന്നിച്ച് ചേർക്കാൻ";
-}
+      if (socialView === "grid") {
+        listEl.innerHTML = `<div class="ig-grid">${posts.map(p => `
+          <div class="ig-grid-cell" onclick="viewSocialPostModal('${esc(p.id)}')">
+            ${p.image ? `<img src="${safeUrl(p.image)}" alt="Post" />` : `<div style="height:100%;display:flex;align-items:center;justify-content:center;color:#fff;padding:8px;text-align:center;font-size:11px;">${esc((p.caption||"പോസ്റ്റ്").slice(0,40))}</div>`}
+            ${p.igPostUrl ? `<span class="ig-grid-badge">IG</span>` : (p.fbPostUrl ? `<span class="ig-grid-badge">FB</span>` : "")}
+          </div>`).join("")}</div>`;
+        return;
+      }
 
-function upsertBook(book) {
-  const idx = state.books.findIndex((x) => x.id === book.id);
-  if (idx >= 0) {
-    state.books[idx] = { ...state.books[idx], ...book };
-  } else {
-    state.books = [book, ...state.books];
-  }
-}
-
-async function saveQuickBook(e) {
-  e.preventDefault();
-  const titleEl = document.getElementById("qbTitle");
-  const title = (titleEl?.value || "").trim();
-  if (!title) return;
-
-  const btn = document.getElementById("qbBtn");
-  if (btn) {
-    btn.disabled = true;
-    btn.textContent = "ചേർക്കുന്നു...";
-  }
-  try {
-    const newBook = {
-      id: uid(),
-      bookNo: (document.getElementById("qbNo")?.value || "").trim(),
-      title,
-      author: (document.getElementById("qbAuthor")?.value || "").trim(),
-      category: document.getElementById("qbCat")?.value || "",
-      status: "available",
-      issuedTo: "",
-      issuedDate: "",
-      readersHistory: [],
-      notes: "",
-      image: "",
-      createdAt: Date.now()
-    };
-
-    if (typeof saveRecord === "function") await saveRecord("books", newBook);
-    upsertBook(newBook);
-
-    titleEl.value = "";
-    const noEl = document.getElementById("qbNo");
-    const authorEl = document.getElementById("qbAuthor");
-    if (noEl) noEl.value = "";
-    if (authorEl) authorEl.value = "";
-    titleEl.focus();
-
-    notify("പുസ്തകം ചേർത്തു!");
-    renderBooks();
-  } catch (err) {
-    alert("പിശക്: " + err.message);
-  } finally {
-    if (btn) {
-      btn.disabled = false;
-      btn.textContent = "➕ ചേർക്കുക";
-    }
-  }
-}
-
-async function saveBulkBooks() {
-  const txtEl = document.getElementById("bulkBookText");
-  const lines = (txtEl?.value || "")
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter(Boolean);
-  if (!lines.length) {
-    alert("പുസ്തകങ്ങളുടെ പേരുകൾ ടൈപ്പ് ചെയ്യുക.");
-    return;
-  }
-
-  const btn = document.getElementById("bulkBookBtn");
-  if (btn) {
-    btn.disabled = true;
-    btn.textContent = "ചേർക്കുന്നു...";
-  }
-  try {
-    const batchLines = lines.slice(0, 400);
-    const cat = document.getElementById("bulkBookCat")?.value || "";
-    const now = Date.now();
-    const docs = batchLines.map((line, idx) => {
-      const p = line.split(/\s+-\s+/);
-      return {
-        id: uid(),
-        bookNo: "",
-        title: p[0].trim(),
-        author: p.length > 1 ? p.slice(1).join(" - ").trim() : "",
-        category: cat,
-        status: "available",
-        issuedTo: "",
-        issuedDate: "",
-        readersHistory: [],
-        notes: "",
-        image: "",
-        createdAt: now + idx
-      };
-    });
-
-    if (typeof db !== "undefined" && db.batch) {
-      const batch = db.batch();
-      docs.forEach((d) => batch.set(db.collection("books").doc(d.id), d));
-      await batch.commit();
-    } else if (typeof saveRecord === "function") {
-      for (const d of docs) await saveRecord("books", d);
+      const likedMap = getLikedPosts();
+      listEl.innerHTML = posts.map(p => {
+        const isLiked = !!likedMap[p.id];
+        const likesCount = Number(p.likes) || 0;
+        const igPost = formatIgLink(p.igPostUrl || "");
+        const fbPost = formatFbLink(p.fbPostUrl || "");
+        return `
+          <div class="ig-post-card">
+            <div class="ig-post-head">
+              <div class="ig-post-user">
+                <div class="ig-post-mini-av"><img src="${safeUrl(logo)}" alt="Logo" /></div>
+                <div style="min-width:0;">
+                  <div style="font-weight:700;font-size:13px;color:var(--heading);">${esc(handle)}</div>
+                  <div style="font-size:11px;color:var(--muted);">${esc(p.location || "അംബേദ്കർനഗർ, പന്നിവിഴ")} ${p.date ? "• " + esc(p.date) : ""}</div>
+                </div>
+              </div>
+              <div class="admin-only" style="gap:5px;">
+                <button class="btn btn-soft btn-sm" onclick="openSocialPostModal('${esc(p.id)}')">✏️</button>
+                <button class="btn btn-danger btn-sm" onclick="removeRecord('socialPosts','${esc(p.id)}')">🗑️</button>
+              </div>
+            </div>
+            ${p.image ? `<img src="${safeUrl(p.image)}" class="ig-post-media" alt="Post" onclick="viewItemPhoto('socialPosts','${esc(p.id)}')" />` : ""}
+            <div class="ig-post-actions">
+              <div style="display:flex;align-items:center;gap:6px;">
+                <button class="ig-like-btn ${isLiked?'liked':''}" onclick="toggleSocialLike('${esc(p.id)}')">${isLiked ? "❤️" : "🤍"} ${likesCount > 0 ? likesCount : "Like"}</button>
+                <button class="btn btn-soft btn-sm" onclick="shareSocialPost('${esc(p.id)}')">📤 ഷെയർ</button>
+              </div>
+              <div style="display:flex;gap:6px;">
+                ${igPost ? `<a class="btn btn-sm social-btn-ig" target="_blank" rel="noopener" href="${safeUrl(igPost)}">📸 IG</a>` : ""}
+                ${fbPost ? `<a class="btn btn-sm social-btn-fb" target="_blank" rel="noopener" href="${safeUrl(fbPost)}">📘 FB</a>` : ""}
+              </div>
+            </div>
+            ${p.caption ? `<div class="ig-post-caption"><strong>${esc(handle)}</strong> ${esc(p.caption)}</div>` : ""}
+          </div>
+        `;
+      }).join("");
     }
 
-    docs.forEach(upsertBook);
-    txtEl.value = "";
-    toggleBulkBookMode();
-    notify(`${batchLines.length} പുസ്തകങ്ങൾ ചേർത്തു!`);
-    renderBooks();
-  } catch (err) {
-    alert("പിശക്: " + err.message);
-  } finally {
-    if (btn) {
-      btn.disabled = false;
-      btn.textContent = "✅ എല്ലാം ചേർക്കുക";
+    function viewSocialPostModal(id) {
+      const p = state.socialPosts.find(x => x.id === id); if (!p) return;
+      const igPost = formatIgLink(p.igPostUrl || "");
+      const fbPost = formatFbLink(p.fbPostUrl || "");
+      openModal("📸 സോഷ്യൽ പോസ്റ്റ്", `
+        ${p.image ? `<img src="${safeUrl(p.image)}" style="width:100%;border-radius:12px;margin-bottom:10px;" />` : ""}
+        <p style="font-size:13.5px;color:var(--text-soft);white-space:pre-line;margin-bottom:10px;">${esc(p.caption || "")}</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          ${igPost ? `<a class="btn btn-sm social-btn-ig" target="_blank" rel="noopener" href="${safeUrl(igPost)}">📸 Instagram-ൽ കാണുക</a>` : ""}
+          ${fbPost ? `<a class="btn btn-sm social-btn-fb" target="_blank" rel="noopener" href="${safeUrl(fbPost)}">📘 Facebook-ൽ കാണുക</a>` : ""}
+        </div>
+      `);
     }
-  }
-}
 
-function renderBooks() {
-  const all = state.books || [];
-  const avail = all.filter((b) => b.status !== "issued").length;
-  const issued = all.filter((b) => b.status === "issued").length;
+    function openSocialConnectModal() {
+      const s = state.settings;
+      openModal("🔗 Facebook & Instagram കണക്ട്", `
+        <div class="info-note">ക്ലബ്ബിന്റെ ഔദ്യോഗിക Instagram, Facebook അക്കൗണ്ട് വിവരങ്ങൾ ഇവിടെ നൽകുക.</div>
+        <form onsubmit="saveSocialConnectForm(event)">
+          <div class="form-group"><label>Instagram യൂസർനെയിം (@handle)</label><input type="text" id="scIgHandle" value="${esc(s.instagramHandle||'')}" placeholder="@janahridaya_club" /></div>
+          <div class="form-group"><label>Instagram പ്രൊഫൈൽ ലിങ്ക് (URL)</label><input type="url" id="scIgUrl" value="${esc(s.instagramUrl||'')}" placeholder="https://www.instagram.com/janahridaya_club/" /></div>
+          <div class="form-group"><label>Facebook പേജ് ലിങ്ക് (URL)</label><input type="url" id="scFbUrl" value="${esc(s.facebookUrl||'')}" placeholder="https://www.facebook.com/janahridayaclub" /></div>
+          <button type="submit" class="btn btn-primary btn-block">സേവ് ചെയ്യുക</button>
+        </form>
+      `);
+    }
+    async function saveSocialConnectForm(e) {
+      e.preventDefault();
+      try {
+        await saveClubSettings({
+          instagramHandle: document.getElementById("scIgHandle").value.trim(),
+          instagramUrl: document.getElementById("scIgUrl").value.trim(),
+          facebookUrl: document.getElementById("scFbUrl").value.trim()
+        });
+        closeModal(); showToast("സോഷ്യൽ അക്കൗണ്ടുകൾ കണക്ട് ചെയ്തു!");
+      } catch (err) { alert("പിശക്: " + err.message); }
+    }
 
-  const totalEl = document.getElementById("bookTotalCount");
-  const availEl = document.getElementById("bookAvailCount");
-  const issuedEl = document.getElementById("bookIssuedCount");
-  if (totalEl) totalEl.textContent = all.length;
-  if (availEl) availEl.textContent = avail;
-  if (issuedEl) issuedEl.textContent = issued;
+    function openSocialPostModal(id = "") {
+      const item = id ? state.socialPosts.find(x => x.id === id) || {} : {};
+      openModal(id ? "✏️ പോസ്റ്റ് എഡിറ്റ്" : "📸 പുതിയ ഇൻസ്റ്റാഗ്രാം/സോഷ്യൽ പോസ്റ്റ്", `
+        <form onsubmit="saveSocialPostForm(event,'${esc(id)}')">
+          <div class="form-group"><label>ഫോട്ടോ തിരഞ്ഞെടുക്കുക</label><input type="file" id="spPostImg" accept="image/*" ${id ? "" : "required"} /></div>
+          <div class="form-group"><label>വിവരണം / Caption *</label><textarea id="spPostCap" rows="3" required placeholder="#janahridaya #adoor ...">${esc(item.caption||'')}</textarea></div>
+          <div class="form-group"><label>സ്ഥലം (Location)</label><input type="text" id="spPostLoc" value="${esc(item.location||'അംബേദ്കർനഗർ, പന്നിവിഴ')}" /></div>
+          <div class="form-group"><label>തീയതി</label><input type="date" id="spPostDate" value="${esc(item.date||new Date().toISOString().slice(0,10))}" /></div>
+          <div class="form-group"><label>Instagram പോസ്റ്റ്/റീൽ ലിങ്ക് (ഐച്ഛികം)</label><input type="url" id="spPostIgUrl" value="${esc(item.igPostUrl||'')}" placeholder="https://www.instagram.com/p/..." /></div>
+          <div class="form-group"><label>Facebook പോസ്റ്റ് ലിങ്ക് (ഐച്ഛികം)</label><input type="url" id="spPostFbUrl" value="${esc(item.fbPostUrl||'')}" placeholder="https://www.facebook.com/..." /></div>
+          <button type="submit" class="btn btn-primary btn-block" id="spPostBtn">പോസ്റ്റ് ചെയ്യുക</button>
+        </form>
+      `);
+    }
+    async function saveSocialPostForm(e, id) {
+      e.preventDefault();
+      const btn = document.getElementById("spPostBtn"); btn.disabled = true; btn.textContent = "അപ്‌ലോഡ് ചെയ്യുന്നു...";
+      try {
+        const old = id ? state.socialPosts.find(x => x.id === id) || {} : {};
+        const obj = {
+          caption: document.getElementById("spPostCap").value.trim(),
+          location: document.getElementById("spPostLoc").value.trim(),
+          date: document.getElementById("spPostDate").value,
+          igPostUrl: document.getElementById("spPostIgUrl").value.trim(),
+          fbPostUrl: document.getElementById("spPostFbUrl").value.trim(),
+          likes: Number(old.likes) || 0,
+          image: old.image || "",
+          createdAt: old.createdAt || Date.now()
+        };
+        const file = document.getElementById("spPostImg").files[0];
+        if (file) obj.image = await compressImage(file, 850, 0.76, false);
+        if (id) obj.id = id;
+        await saveRecord("socialPosts", obj); closeModal(); showToast("ഫീഡിൽ പോസ്റ്റ് ചെയ്തു!");
+      } catch (err) { alert("പിശക്: " + err.message); btn.disabled = false; btn.textContent = "പോസ്റ്റ് ചെയ്യുക"; }
+    }
 
-  const bc = document.getElementById("balavediBookCount");
-  if (bc) {
-    bc.textContent = all.length
-      ? `കയ്യിലുള്ളവ: ${avail} / ആകെ: ${all.length} →`
-      : "കയ്യിലുള്ള പുസ്തകങ്ങളുടെ ലിസ്റ്റ് കാണുക →";
-  }
+    // ==================== ഭാരവാഹികൾ & അംഗങ്ങൾ (ഫോട്ടോ + Instagram ID) ====================
+    function renderCommittee() {
+      const list = [...state.committee].sort((a, b) => (Number(a.order) || 99) - (Number(b.order) || 99));
+      const el = document.getElementById("committeeList");
+      if (!list.length) { el.innerHTML = `<div class="empty-state">ഭാരവാഹികളെ ചേർത്തിട്ടില്ല</div>`; return; }
+      el.innerHTML = list.map(c => {
+        const ig = formatIgLink(c.instagram || "");
+        const av = c.image ? `<div class="person-avatar" onclick="viewItemPhoto('committee','${esc(c.id)}')"><img src="${safeUrl(c.image)}" alt="${esc(c.name)}" /></div>` : `<div class="person-avatar">👤</div>`;
+        return `<div class="item-card"><div class="item-top"><div class="person-row">${av}<div><div class="item-name">${esc(c.name)}</div><div class="item-sub">${esc(c.role)}</div>${c.instagram ? `<div class="item-sub" style="color:#be185d;">📸 ${esc(c.instagram)}</div>` : ""}</div></div><span class="badge badge-green">${esc(c.role)}</span></div><div class="item-actions">${c.phone ? `<a class="action-link call-link" href="tel:${esc(c.phone)}">📞 വിളിക്കുക</a><a class="action-link wa-link" target="_blank" href="https://wa.me/${waNum(c.phone)}">💬 WhatsApp</a>` : ""}${ig ? `<a class="action-link ig-link" target="_blank" href="${safeUrl(ig)}">📸 Instagram</a>` : ""}<button class="btn btn-soft btn-sm admin-only" onclick="openCommitteeModal('${esc(c.id)}')">✏️ എഡിറ്റ്</button><button class="btn btn-danger btn-sm admin-only" onclick="removeRecord('committee','${esc(c.id)}')">🗑️ നീക്കം</button></div></div>`;
+      }).join("");
+    }
 
-  const q = (document.getElementById("bookSearch")?.value || "").trim().toLowerCase();
-  const cat = document.getElementById("bookCatFilter")?.value || "";
+    function renderMembers() {
+      const q = (document.getElementById("memberSearch").value || "").trim().toLowerCase(), bg = document.getElementById("bloodFilter").value;
+      const filtered = state.members.filter(m => (!q || (m.name||"").toLowerCase().includes(q) || (m.phone||"").toLowerCase().includes(q) || (m.place||"").toLowerCase().includes(q) || (m.role||"").toLowerCase().includes(q)) && (!bg || m.bloodGroup === bg));
+      document.getElementById("memberCountLabel").textContent = filtered.length;
+      const el = document.getElementById("membersList");
+      if (!filtered.length) { el.innerHTML = `<div class="empty-state">അംഗങ്ങളെ ചേർത്തിട്ടില്ല</div>`; return; }
+      el.innerHTML = filtered.map(m => {
+        const ig = formatIgLink(m.instagram || "");
+        const av = m.image ? `<div class="person-avatar" onclick="viewItemPhoto('members','${esc(m.id)}')"><img src="${safeUrl(m.image)}" alt="${esc(m.name)}" /></div>` : `<div class="person-avatar">👤</div>`;
+        return `<div class="item-card"><div class="item-top"><div class="person-row">${av}<div><div class="item-name">${esc(m.name)}</div>${m.role ? `<div class="item-sub" style="color:var(--primary-text);font-weight:600;">🎖️ ${esc(m.role)}</div>` : ""}<div class="item-sub">📍 ${esc(m.place || "വിലാസമില്ല")} ${m.joinedYear ? "• " + esc(m.joinedYear) : ""}</div><div class="item-sub">📞 ${esc(m.phone || "-")} ${m.instagram ? `• 📸 ${esc(m.instagram)}` : ""}</div></div></div>${m.bloodGroup ? `<span class="badge badge-blood">🩸 ${esc(m.bloodGroup)}</span>` : ""}</div><div class="item-actions">${m.phone ? `<a class="action-link call-link" href="tel:${esc(m.phone)}">📞 വിളിക്കുക</a><a class="action-link wa-link" target="_blank" href="https://wa.me/${waNum(m.phone)}">💬 WhatsApp</a>` : ""}${ig ? `<a class="action-link ig-link" target="_blank" href="${safeUrl(ig)}">📸 Instagram</a>` : ""}<button class="btn btn-soft btn-sm admin-only" onclick="openMemberModal('${esc(m.id)}')">✏️ എഡിറ്റ്</button><button class="btn btn-danger btn-sm admin-only" onclick="removeRecord('members','${esc(m.id)}')">🗑️ നീക്കം</button></div></div>`;
+      }).join("");
+    }
 
-  const filtered = [...all]
-    .filter((b) => {
-      const statusOk =
-        bookStatusFilter === "all" ||
-        (bookStatusFilter === "readers"
-          ? b.status === "issued" || (Array.isArray(b.readersHistory) && b.readersHistory.length > 0)
-          : (b.status === "issued" ? "issued" : "available") === bookStatusFilter);
-      const catOk = !cat || b.category === cat;
-      const queryOk =
-        !q ||
-        (b.title || "").toLowerCase().includes(q) ||
-        (b.author || "").toLowerCase().includes(q) ||
-        (b.bookNo || "").toLowerCase().includes(q) ||
-        (b.issuedTo || "").toLowerCase().includes(q);
-      return statusOk && catOk && queryOk;
-    })
-    .sort((a, b) => (a.bookNo || a.title || "").localeCompare(b.bookNo || b.title || "", "ml", { numeric: true }));
+    // ==================== ബാലവേദി ====================
+    function setBalavediTab(tab, btn) {
+      balavediTab = tab;
+      if (btn && btn.parentElement) {
+        btn.parentElement.querySelectorAll(".pill-tab").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+      }
+      const addBtn = document.getElementById("balavediAddBtn");
+      if (addBtn) {
+        addBtn.textContent = tab === "quiz" ? "+ ചോദ്യം ചേർക്കുക" : (tab === "leaders" ? "+ ഭാരവാഹി" : "+ ചേർക്കുക");
+        addBtn.onclick = tab === "quiz" ? () => openQuizModal() : () => openBalavediModal();
+      }
+      renderBalavedi();
+    }
 
-  const el = document.getElementById("booksList");
-  if (!el) return;
-  if (!filtered.length) {
-    el.innerHTML = `<div class="empty-state">${all.length ? "ഫിൽട്ടറിന് അനുയോജ്യമായ പുസ്തകങ്ങൾ ഇല്ല" : "പുസ്തകങ്ങൾ ചേർത്തിട്ടില്ല"}</div>`;
-    return;
-  }
+    function renderBalavedi() {
+      const interactive = document.getElementById("balavediInteractiveArea");
+      const listEl = document.getElementById("balavediList");
+      if (!interactive || !listEl) return;
 
-  el.innerHTML = filtered
-    .map((b) => {
-      const isIss = b.status === "issued";
-      const history = Array.isArray(b.readersHistory) ? b.readersHistory : [];
-      return `
-        <div class="book-card">
-          <div class="book-title">${b.bookNo ? `#${escSafe(b.bookNo)} ` : ""}${escSafe(b.title)}</div>
-          <div class="book-meta">${b.author ? `✍️ ${escSafe(b.author)}` : "-"} • 📚 ${escSafe(b.category || "")}</div>
-          <div class="book-status">${isIss ? "📖 വായനയിൽ" : "✅ കയ്യിലുണ്ട്"}</div>
-          ${isIss && b.issuedTo ? `<div class="book-reader">👤 വായിക്കുന്നത്: ${escSafe(b.issuedTo)} ${b.issuedDate ? `(${escSafe(b.issuedDate)})` : ""}</div>` : ""}
-          ${history.length ? `<div class="book-history">🕒 വായിച്ചവർ: ${history.map((h) => `${escSafe(h.name)}${h.date ? ` (${escSafe(h.date)})` : ""}`).join(", ")}</div>` : ""}
-          ${b.image ? `<img src="${escSafe(b.image)}" alt="${escSafe(b.title)}" class="book-img" />` : ""}
-          <div class="book-actions">
-            ${
-              isIss
-                ? `<button type="button" class="btn-sm" onclick="returnBook('${escSafe(b.id)}')">✅ തിരികെ ലഭിച്ചു</button>`
-                : `<button type="button" class="btn-sm" onclick="openBookIssueModal('${escSafe(b.id)}')">📖 വായനയ്ക്ക് നൽകുക</button>`
-            }
-            <button type="button" class="btn-sm" onclick="openBookModal('${escSafe(b.id)}')">✏️ എഡിറ്റ്</button>
-            <button type="button" class="btn-sm" onclick="deleteBook('${escSafe(b.id)}')">🗑️ നീക്കം</button>
+      if (balavediTab === "games") interactive.innerHTML = renderKidsGamesBox();
+      else if (balavediTab === "quiz") interactive.innerHTML = renderKidsQuizBox();
+      else interactive.innerHTML = "";
+
+      if (balavediTab === "quiz") {
+        const qs = state.balavediQuiz || [];
+        if (!qs.length) {
+          listEl.innerHTML = isAdmin ? `<div class="empty-state">സ്വന്തമായി ക്വിസ് ചോദ്യങ്ങൾ ചേർക്കാം (+ ചോദ്യം ചേർക്കുക)</div>` : "";
+          return;
+        }
+        listEl.innerHTML = `<div style="font-weight:700;font-size:13px;color:var(--heading);margin:12px 0 8px;">📝 ചേർത്ത ക്വിസ് ചോദ്യങ്ങൾ (${qs.length})</div>` +
+          qs.map((q, i) => `<div class="item-card"><div class="item-top"><div class="item-name">${i+1}. ${esc(q.question)}</div><div class="admin-only" style="gap:5px;"><button class="btn btn-soft btn-sm" onclick="openQuizModal('${esc(q.id)}')">✏️</button><button class="btn btn-danger btn-sm" onclick="removeRecord('balavediQuiz','${esc(q.id)}')">🗑️</button></div></div><div class="item-sub" style="color:var(--primary-text);font-weight:600;">✅ ഉത്തരം: ${esc((q.options||[])[q.answerIndex] || "")}</div></div>`).join("");
+        return;
+      }
+
+      const items = (state.balavedi || [])
+        .filter(x => (x.tab || "activities") === balavediTab)
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+      if (!items.length) {
+        const emptyMsgs = {
+          activities: "ആക്ടിവിറ്റികൾ ചേർത്തിട്ടില്ല",
+          study: "പഠന വിവരങ്ങൾ ചേർത്തിട്ടില്ല",
+          games: "കൂടുതൽ കളി വിവരങ്ങൾ Admin-ന് ഇവിടെ ചേർക്കാം",
+          leaders: "ബാലവേദി ഭാരവാഹികളെ ചേർത്തിട്ടില്ല"
+        };
+        listEl.innerHTML = `<div class="empty-state">${emptyMsgs[balavediTab] || "വിവരങ്ങൾ ഇല്ല"}</div>`;
+        return;
+      }
+
+      listEl.innerHTML = items.map(x => {
+        const ig = formatIgLink(x.instagram || "");
+        const av = balavediTab === "leaders" && x.image
+          ? `<div class="person-avatar" onclick="viewItemPhoto('balavedi','${esc(x.id)}')"><img src="${safeUrl(x.image)}" alt="${esc(x.title)}" /></div>`
+          : "";
+        return `
+        <div class="item-card">
+          <div class="item-top">
+            <div class="${av ? 'person-row' : ''}">
+              ${av}
+              <div>
+                <div class="item-name">${esc(x.title)}</div>
+                ${x.roleOrDate ? `<div class="item-sub">${balavediTab==='leaders' ? '🎖️ ' : '📅 '}${esc(x.roleOrDate)}</div>` : ""}
+                ${x.detail ? `<div style="font-size:13px;color:var(--text-soft);margin-top:4px;white-space:pre-line;">${esc(x.detail)}</div>` : ""}
+              </div>
+            </div>
+            ${x.tag ? `<span class="badge badge-gold">${esc(x.tag)}</span>` : ""}
+          </div>
+          ${(balavediTab !== "leaders" && x.image) ? `<img src="${safeUrl(x.image)}" class="item-thumb" onclick="viewItemPhoto('balavedi','${esc(x.id)}')" />` : ""}
+          <div class="item-actions">
+            ${x.phone ? `<a class="action-link call-link" href="tel:${esc(x.phone)}">📞 വിളിക്കുക</a><a class="action-link wa-link" target="_blank" href="https://wa.me/${waNum(x.phone)}">💬 WhatsApp</a>` : ""}
+            ${ig ? `<a class="action-link ig-link" target="_blank" href="${safeUrl(ig)}">📸 Instagram</a>` : ""}
+            <button class="btn btn-soft btn-sm admin-only" onclick="openBalavediModal('${esc(x.id)}')">✏️ എഡിറ്റ്</button>
+            <button class="btn btn-danger btn-sm admin-only" onclick="removeRecord('balavedi','${esc(x.id)}')">🗑️ നീക്കം</button>
           </div>
         </div>`;
-    })
-    .join("");
-}
-
-function openBookModal(id = "") {
-  if (typeof openModal !== "function") return;
-  const item = id ? state.books.find((x) => x.id === id) || {} : {};
-  const cats = ["കഥ", "കവിത", "നോവൽ", "ബാലസാഹിത്യം", "വൈജ്ഞാനികം", "ജീവചരിത്രം", "മറ്റുള്ളവ"];
-  const catOptions = cats
-    .map((c) => `<option value="${escSafe(c)}" ${item.category === c ? "selected" : ""}>${escSafe(c)}</option>`)
-    .join("");
-
-  openModal(
-    id ? "✏️ പുസ്തകം എഡിറ്റ്" : "➕ പുതിയ പുസ്തകം",
-    `
-      <form onsubmit="saveBookForm(event, '${escSafe(id)}')">
-        <label>നമ്പർ
-          <input type="text" id="bNo" value="${escSafe(item.bookNo || "")}" />
-        </label>
-        <label>പേര് *
-          <input type="text" id="bTitle" value="${escSafe(item.title || "")}" required />
-        </label>
-        <label>എഴുത്തുകാരൻ
-          <input type="text" id="bAuthor" value="${escSafe(item.author || "")}" />
-        </label>
-        <label>വിഭാഗം
-          <select id="bCat">${catOptions}</select>
-        </label>
-        <label>ഫോട്ടോ
-          <input type="file" id="bImg" accept="image/*" />
-        </label>
-        <button type="submit" id="bookSaveBtn">സേവ് ചെയ്യുക</button>
-      </form>`
-  );
-}
-
-async function saveBookForm(e, id) {
-  e.preventDefault();
-  const btn = document.getElementById("bookSaveBtn");
-  if (btn) {
-    btn.disabled = true;
-    btn.textContent = "സേവ് ചെയ്യുന്നു...";
-  }
-  try {
-    const old = id ? state.books.find((x) => x.id === id) || {} : {};
-    const obj = {
-      id: id || uid(),
-      bookNo: (document.getElementById("bNo")?.value || "").trim(),
-      title: (document.getElementById("bTitle")?.value || "").trim(),
-      author: (document.getElementById("bAuthor")?.value || "").trim(),
-      category: document.getElementById("bCat")?.value || "",
-      status: old.status || "available",
-      issuedTo: old.issuedTo || "",
-      issuedDate: old.issuedDate || "",
-      readersHistory: old.readersHistory || [],
-      image: old.image || "",
-      createdAt: old.createdAt || Date.now()
-    };
-
-    const f = document.getElementById("bImg")?.files?.[0];
-    if (f && typeof compressImage === "function") {
-      obj.image = await compressImage(f, 600, 0.72, false);
+      }).join("");
     }
 
-    if (typeof saveRecord === "function") await saveRecord("books", obj);
-    upsertBook(obj);
-
-    if (typeof closeModal === "function") closeModal();
-    notify("സേവ് ചെയ്തു!");
-    renderBooks();
-  } catch (err) {
-    alert("പിശക്: " + err.message);
-    if (btn) {
-      btn.disabled = false;
-      btn.textContent = "സേവ് ചെയ്യുക";
+    function openBalavediModal(id = "") {
+      const item = id ? state.balavedi.find(x => x.id === id) || {} : {};
+      const tab = item.tab || balavediTab;
+      const isLeader = tab === "leaders";
+      const titles = { activities: "ആക്ടിവിറ്റി", study: "പഠന വിവരം", games: "കുട്ടികളുടെ കളി", leaders: "ബാലവേദി ഭാരവാഹി" };
+      openModal(id ? `✏️ ${titles[tab] || "വിവരം"} എഡിറ്റ്` : `➕ പുതിയ ${titles[tab] || "വിവരം"}`, `
+        <form onsubmit="saveBalavediForm(event,'${esc(tab)}','${esc(id)}')">
+          <div class="form-group"><label>${isLeader ? "പേര് *" : "തലക്കെട്ട് / പേര് *"}</label><input type="text" id="bvTitle" value="${esc(item.title||'')}" required /></div>
+          <div class="form-group"><label>${isLeader ? "സ്ഥാനം (ഉദാ: പ്രസിഡന്റ് / സെക്രട്ടറി)" : "തീയതി / സമയം"}</label><input type="text" id="bvRoleDate" value="${esc(item.roleOrDate||'')}" /></div>
+          ${isLeader ? `<div class="form-group"><label>ക്ലാസ് / പ്രായം</label><input type="text" id="bvTag" value="${esc(item.tag||'')}" placeholder="ഉദാ: 7-ാം ക്ലാസ്" /></div><div class="form-group"><label>ഫോൺ / WhatsApp</label><input type="tel" id="bvPhone" value="${esc(item.phone||'')}" /></div><div class="form-group"><label>Instagram ID (ഐച്ഛികം)</label><input type="text" id="bvIg" value="${esc(item.instagram||'')}" placeholder="@username" /></div>` : `<div class="form-group"><label>വിഭാഗം / പ്രായം (Tag)</label><input type="text" id="bvTag" value="${esc(item.tag||'')}" placeholder="ഉദാ: ചിത്രരചന / LP-UP" /></div>`}
+          <div class="form-group"><label>വിവരണം / കുറിപ്പ്</label><textarea id="bvDetail" rows="3">${esc(item.detail||'')}</textarea></div>
+          <div class="form-group"><label>ഫോട്ടോ</label><input type="file" id="bvImg" accept="image/*" /></div>
+          <button type="submit" class="btn btn-primary btn-block" id="bvSaveBtn">സേവ് ചെയ്യുക</button>
+        </form>
+      `);
     }
-  }
-}
 
-function openBookIssueModal(id) {
-  if (typeof openModal !== "function") return;
-  const b = state.books.find((x) => x.id === id);
-  if (!b) return;
-  const today = new Date().toISOString().slice(0, 10);
-
-  openModal(
-    `📖 പുസ്തകം നൽകുക — ${escSafe(b.title)}`,
-    `
-      <form onsubmit="submitBookIssue(event, '${escSafe(id)}')">
-        <label>വായിക്കുന്ന ആളുടെ പേര് *
-          <input type="text" id="issName" required />
-        </label>
-        <label>തീയതി
-          <input type="date" id="issDate" value="${today}" />
-        </label>
-        <button type="submit" id="bookIssueBtn">നൽകുക</button>
-      </form>`
-  );
-}
-
-async function submitBookIssue(e, id) {
-  e.preventDefault();
-  const btn = document.getElementById("bookIssueBtn");
-  if (btn) {
-    btn.disabled = true;
-    btn.textContent = "നൽകുന്നു...";
-  }
-  try {
-    const cur = state.books.find((x) => x.id === id) || {};
-    const name = (document.getElementById("issName")?.value || "").trim();
-    const date = document.getElementById("issDate")?.value || new Date().toISOString().slice(0, 10);
-    if (!name) return;
-
-    const history = Array.isArray(cur.readersHistory) ? [...cur.readersHistory] : [];
-    history.unshift({ name, date });
-    const updated = { id, status: "issued", issuedTo: name, issuedDate: date, readersHistory: history };
-
-    if (typeof saveRecord === "function") await saveRecord("books", updated);
-    upsertBook(updated);
-
-    if (typeof closeModal === "function") closeModal();
-    notify("നൽകി!");
-    renderBooks();
-  } catch (err) {
-    alert("പിശക്: " + err.message);
-    if (btn) {
-      btn.disabled = false;
-      btn.textContent = "നൽകുക";
+    async function saveBalavediForm(e, tab, id) {
+      e.preventDefault();
+      const btn = document.getElementById("bvSaveBtn"); btn.disabled = true; btn.textContent = "സേവ് ചെയ്യുന്നു...";
+      try {
+        const old = id ? state.balavedi.find(x => x.id === id) || {} : {};
+        const obj = {
+          tab,
+          title: document.getElementById("bvTitle").value.trim(),
+          roleOrDate: document.getElementById("bvRoleDate").value.trim(),
+          tag: document.getElementById("bvTag").value.trim(),
+          phone: (document.getElementById("bvPhone")?.value || "").trim(),
+          instagram: (document.getElementById("bvIg")?.value || "").trim(),
+          detail: document.getElementById("bvDetail").value.trim(),
+          image: old.image || "",
+          createdAt: old.createdAt || Date.now()
+        };
+        const file = document.getElementById("bvImg").files[0];
+        if (file) obj.image = await compressImage(file, 700, 0.72, false);
+        if (id) obj.id = id;
+        await saveRecord("balavedi", obj);
+        closeModal(); showToast("സേവ് ചെയ്തു!");
+      } catch (err) { alert("പിശക്: " + err.message); btn.disabled = false; btn.textContent = "സേവ് ചെയ്യുക"; }
     }
-  }
-}
 
-async function returnBook(id) {
-  if (!confirm("തിരികെ ലഭിച്ചതായി രേഖപ്പെടുത്തണോ?")) return;
-  try {
-    const updated = { id, status: "available", issuedTo: "", issuedDate: "" };
-    if (typeof saveRecord === "function") await saveRecord("books", updated);
-    upsertBook(updated);
-    notify("തിരികെ ലഭിച്ചു!");
-    renderBooks();
-  } catch (err) {
-    alert("പിശക്: " + err.message);
-  }
-}
-
-async function deleteBook(id) {
-  if (!confirm("ഈ പുസ്തകം നീക്കം ചെയ്യണോ?")) return;
-  try {
-    if (typeof db !== "undefined" && db.collection) {
-      await db.collection("books").doc(id).delete();
+    // ==================== കുട്ടികളുടെ കളികൾ (Interactive) ====================
+    function switchKidsGame(game) { activeKidsGame = game; renderBalavedi(); }
+    function renderKidsGamesBox() {
+      let body = "";
+      if (activeKidsGame === "memory") {
+        body = `
+          <div style="text-align:center;font-size:12.5px;font-weight:700;margin-bottom:6px;">ഒരേ ചിത്രങ്ങൾ ജോഡി ചേർക്കുക! (നീക്കങ്ങൾ: ${memMoves})</div>
+          <div class="memory-grid">${memCards.map((c, idx) => `<button type="button" class="memory-card ${c.open?'open':''} ${c.matched?'matched':''}" onclick="flipMemCard(${idx})">${(c.open||c.matched) ? c.icon : '❓'}</button>`).join("")}</div>
+          <div style="text-align:center;margin-top:8px;"><button class="btn btn-primary btn-sm" onclick="initMemoryGame();renderBalavedi()">🔄 വീണ്ടും കളിക്കുക</button></div>`;
+      } else if (activeKidsGame === "ttt") {
+        const win = checkTttWinner();
+        const status = win ? (win === "D" ? "🤝 സമനില!" : `🎉 ${win} ജയിച്ചു!`) : `അടുത്ത ഊഴം: ${tttTurn}`;
+        body = `
+          <div style="text-align:center;font-size:13px;font-weight:700;margin-bottom:6px;">${status}</div>
+          <div class="ttt-grid">${tttBoard.map((v, i) => `<button type="button" class="ttt-cell" onclick="playTtt(${i})">${v === 'X' ? '❌' : (v === 'O' ? '⭕' : '')}</button>`).join("")}</div>
+          <div style="text-align:center;margin-top:8px;"><button class="btn btn-primary btn-sm" onclick="resetTtt()">🔄 പുതിയ കളി</button></div>`;
+      } else {
+        body = `
+          <div style="text-align:center;padding:8px;">
+            <div style="font-size:12.5px;font-weight:700;color:var(--primary-text);">🌟 സ്കോർ: ${mathScore}</div>
+            <div style="font-size:26px;font-weight:700;margin:10px 0;color:var(--heading);">${mathQ.a} ${mathQ.op} ${mathQ.b} = ?</div>
+            <div style="display:flex;gap:8px;justify-content:center;max-width:220px;margin:0 auto;">
+              <input type="number" id="mathAnsInput" placeholder="ഉത്തരം" style="text-align:center;" />
+              <button class="btn btn-primary" onclick="checkMathAns()">✓</button>
+            </div>
+          </div>`;
+      }
+      return `
+        <div class="kids-game-box">
+          <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:10px;">
+            <button class="pill-tab ${activeKidsGame==='memory'?'active':''}" onclick="switchKidsGame('memory')">🧠 മെമ്മറി കളി</button>
+            <button class="pill-tab ${activeKidsGame==='ttt'?'active':''}" onclick="switchKidsGame('ttt')">⭕❌ ടിക്-ടാക്-ടോ</button>
+            <button class="pill-tab ${activeKidsGame==='math'?'active':''}" onclick="switchKidsGame('math')">🔢 കണക്ക് കളി</button>
+          </div>
+          ${body}
+        </div>`;
     }
-    state.books = (state.books || []).filter((b) => b.id !== id);
-    notify("നീക്കം ചെയ്തു!");
-    renderBooks();
-  } catch (err) {
-    alert("പിശക്: " + err.message);
-  }
-}
+    function initMemoryGame() {
+      const icons = ["🦁","🐘","🦋","🌈","🚀","🎨","⚽","🍓"];
+      memCards = [...icons, ...icons].sort(() => Math.random() - 0.5).map(icon => ({ icon, open: false, matched: false }));
+      memFlipped = []; memMatched = 0; memMoves = 0; memLock = false;
+    }
+    function flipMemCard(idx) {
+      if (memLock || memCards[idx].open || memCards[idx].matched) return;
+      memCards[idx].open = true; memFlipped.push(idx);
+      renderBalavedi();
+      if (memFlipped.length === 2) {
+        memMoves++; memLock = true;
+        const [a, b] = memFlipped;
+        if (memCards[a].icon === memCards[b].icon) {
+          memCards[a].matched = memCards[b].matched = true;
+          memMatched += 2; memFlipped = []; memLock = false;
+          if (memMatched === memCards.length) showToast(`🎉 മിടുക്കൻ/മിടുക്കി! ${memMoves} നീക്കങ്ങളിൽ ജയിച്ചു!`);
+          renderBalavedi();
+        } else {
+          setTimeout(() => { memCards[a].open = memCards[b].open = false; memFlipped = []; memLock = false; renderBalavedi(); }, 650);
+        }
+      }
+    }
+    function checkTttWinner() {
+      const lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+      for (const [a,b,c] of lines) if (tttBoard[a] && tttBoard[a] === tttBoard[b] && tttBoard[a] === tttBoard[c]) return tttBoard[a];
+      return tttBoard.every(Boolean) ? "D" : "";
+    }
+    function playTtt(i) {
+      if (tttOver || tttBoard[i]) return;
+      tttBoard[i] = tttTurn;
+      if (checkTttWinner()) tttOver = true;
+      else tttTurn = tttTurn === "X" ? "O" : "X";
+      renderBalavedi();
+    }
+    function resetTtt() { tttBoard = Array(9).fill(""); tttTurn = "X"; tttOver = false; renderBalavedi(); }
+    function newMathQuestion() {
+      const ops = ["+", "-", "×"], op = ops[Math.floor(Math.random() * ops.length)];
+      let a = Math.floor(Math.random() * 12) + 2, b = Math.floor(Math.random() * 10) + 1;
+      if (op === "-" && b > a) [a, b] = [b, a];
+      const ans = op === "+" ? a + b : (op === "-" ? a - b : a * b);
+      mathQ = { a, b, op, ans };
+    }
+    function checkMathAns() {
+      const val = Number(document.getElementById("mathAnsInput")?.value);
+      if (val === mathQ.ans) { mathScore += 10; showToast("🌟 ശരി ഉത്തരം! +10 പോയിന്റ്"); newMathQuestion(); }
+      else { showToast("❌ തെറ്റ്! വീണ്ടും ശ്രമിക്കൂ"); }
+      renderBalavedi();
+    }
 
-// Init extra sections
-applyAppTheme(localStorage.getItem("app_theme") || "light");
-renderQuoteBanner();
-renderQuotesList();
-renderBalavedi();
-renderMembers();
-renderBooks();
-setInterval(nextQuote, 8000);
+    // ==================== കുട്ടികളുടെ ക്വിസ് മത്സരം ====================
+    function startKidsQuiz() {
+      const custom = state.balavediQuiz || [];
+      quizList = custom.length ? [...custom, ...STARTER_QUIZ].slice(0, 10) : [...STARTER_QUIZ];
+      quizIdx = 0; quizScore = 0; quizActive = true; quizAnswered = false;
+      renderBalavedi();
+    }
+    function answerQuizOpt(optIdx, btn) {
+      if (quizAnswered) return;
+      quizAnswered = true;
+      const q = quizList[quizIdx];
+      const btns = btn.parentElement.querySelectorAll(".quiz-opt");
+      btns.forEach((b, i) => {
+        if (i === Number(q.answerIndex)) b.classList.add("correct");
+        else if (i === optIdx) b.classList.add("wrong");
+      });
+      if (optIdx === Number(q.answerIndex)) { quizScore++; showToast("🎉 ശരി ഉത്തരം!"); }
+      else { showToast(`ശരി ഉത്തരം: ${(q.options||[])[q.answerIndex]}`); }
+      setTimeout(() => { quizIdx++; quizAnswered = false; renderBalavedi(); }, 1000);
+    }
+    function renderKidsQuizBox() {
+      if (!quizActive) {
+        return `<div class="kids-game-box" style="text-align:center;"><div style="font-size:32px;">🏆</div><div style="font-weight:700;font-size:15px;color:var(--heading);margin:6px 0;">ബാലവേദി ക്വിസ് മത്സരം</div><div style="font-size:12.5px;color:var(--text-soft);margin-bottom:12px;">കുട്ടികൾക്കുള്ള രസകരമായ പൊതുവിജ്ഞാന ചോദ്യോത്തരം!</div><button class="btn btn-primary" onclick="startKidsQuiz()">🚀 ക്വിസ് തുടങ്ങുക</button></div>`;
+      }
+      if (quizIdx >= quizList.length) {
+        return `<div class="kids-game-box" style="text-align:center;"><div style="font-size:36px;">🌟🎉🌟</div><div style="font-weight:700;font-size:16px;color:var(--heading);margin:6px 0;">ക്വിസ് പൂർത്തിയായി!</div><div style="font-size:18px;font-weight:700;color:var(--primary-text);margin:8px 0;">നിങ്ങളുടെ സ്കോർ: ${quizScore} / ${quizList.length}</div><button class="btn btn-primary" onclick="startKidsQuiz()">🔄 വീണ്ടും കളിക്കുക</button></div>`;
+      }
+      const q = quizList[quizIdx];
+      return `
+        <div class="kids-game-box">
+          <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;margin-bottom:8px;"><span>ചോദ്യം ${quizIdx+1} / ${quizList.length}</span><span>സ്കോർ: ${quizScore}</span></div>
+          <div style="font-weight:700;font-size:14.5px;color:var(--heading);margin-bottom:10px;">${esc(q.question)}</div>
+          <div>${(q.options||[]).map((o, i) => `<button type="button" class="quiz-opt" onclick="answerQuizOpt(${i}, this)">${i+1}. ${esc(o)}</button>`).join("")}</div>
+        </div>`;
+    }
+    function openQuizModal(id = "") {
+      const item = id ? state.balavediQuiz.find(x => x.id === id) || {} : {};
+      const opts = item.options || ["", "", "", ""];
+      openModal(id ? "✏️ ക്വിസ് ചോദ്യം എഡിറ്റ്" : "➕ പുതിയ ക്വിസ് ചോദ്യം", `
+        <form onsubmit="saveQuizForm(event,'${esc(id)}')">
+          <div class="form-group"><label>ചോദ്യം *</label><input type="text" id="qzQ" value="${esc(item.question||'')}" required /></div>
+          <div class="form-group"><label>ഓപ്ഷൻ 1 *</label><input type="text" id="qzO0" value="${esc(opts[0]||'')}" required /></div>
+          <div class="form-group"><label>ഓപ്ഷൻ 2 *</label><input type="text" id="qzO1" value="${esc(opts[1]||'')}" required /></div>
+          <div class="form-group"><label>ഓപ്ഷൻ 3 *</label><input type="text" id="qzO2" value="${esc(opts[2]||'')}" required /></div>
+          <div class="form-group"><label>ഓപ്ഷൻ 4 *</label><input type="text" id="qzO3" value="${esc(opts[3]||'')}" required /></div>
+          <div class="form-group"><label>ശരിയായ ഉത്തരം</label><select id="qzAns">${[0,1,2,3].map(i=>`<option value="${i}" ${Number(item.answerIndex||0)===i?'selected':''}>ഓപ്ഷൻ ${i+1}</option>`).join("")}</select></div>
+          <button type="submit" class="btn btn-primary btn-block">സേവ് ചെയ്യുക</button>
+        </form>
+      `);
+    }
+    async function saveQuizForm(e, id) {
+      e.preventDefault();
+      try {
+        const obj = { question: document.getElementById("qzQ").value.trim(), options: [0,1,2,3].map(i => document.getElementById("qzO" + i).value.trim()), answerIndex: Number(document.getElementById("qzAns").value) || 0, createdAt: Date.now() };
+        if (id) obj.id = id;
+        await saveRecord("balavediQuiz", obj); closeModal(); showToast("ചോദ്യം ചേർത്തു!");
+      } catch (err) { alert("പിശക്: " + err.message); }
+    }
+
+    // ==================== പ്രശസ്ത വചനങ്ങൾ (Quotes) ====================
+    function getAllQuotes() {
+      return [...FAMOUS_QUOTES, ...(state.customQuotes || []).map(q => ({ text: q.text, author: q.author || "ക്ലബ്", source: "നമ്മുടെ Quote", id: q.id }))];
+    }
+    function renderQuoteBanner() {
+      const list = getAllQuotes(); if (!list.length) return;
+      quoteIndex = quoteIndex % list.length;
+      const q = list[quoteIndex];
+      document.querySelectorAll(".quoteSourceLabel").forEach(el => el.textContent = q.source || "പ്രശസ്ത വചനം");
+      document.querySelectorAll(".quoteTextLabel").forEach(el => el.textContent = `“${q.text}”`);
+      document.querySelectorAll(".quoteAuthorLabel").forEach(el => el.textContent = `— ${q.author}`);
+    }
+    function nextQuote() { quoteIndex++; renderQuoteBanner(); }
+    async function addCustomQuote(e) {
+      e.preventDefault();
+      const txtEl = document.getElementById("qInputText"), autEl = document.getElementById("qInputAuthor");
+      const text = (txtEl?.value || "").trim(), author = (autEl?.value || "").trim();
+      if (!text) return;
+      try { await saveRecord("customQuotes", { text, author, createdAt: Date.now() }); txtEl.value = ""; autEl.value = ""; showToast("Quote ചേർത്തു!"); }
+      catch (err) { alert("പിശക്: " + err.message); }
+    }
+    function renderQuotesList() {
+      const el = document.getElementById("quotesList");
+      if (el) {
+        const list = state.customQuotes || [];
+        el.innerHTML = !list.length ? `<div class="empty-state">സ്വന്തമായി Quotes ചേർത്തിട്ടില്ല</div>` : list.map(q => `<div class="item-card"><div class="item-name">“${esc(q.text)}”</div><div class="item-sub">— ${esc(q.author || "ക്ലബ്")}</div><div class="item-actions admin-only"><button class="btn btn-danger btn-sm" onclick="removeRecord('customQuotes','${esc(q.id)}')">🗑️ നീക്കം</button></div></div>`).join("");
+      }
+      const famEl = document.getElementById("famousQuotesList");
+      if (famEl) famEl.innerHTML = FAMOUS_QUOTES.map(q => `<div class="item-card"><div class="item-name">“${esc(q.text)}”</div><div class="item-sub">— ${esc(q.author)}</div></div>`).join("");
+    }
+
+    // ==================== ഗ്രന്ഥശാല (Books) ====================
+    function setBookStatusFilter(status, btn) {
+      bookStatusFilter = status;
+      if (btn) { btn.parentElement.querySelectorAll(".pill-tab").forEach(b => b.classList.remove("active")); btn.classList.add("active"); }
+      renderBooks();
+    }
+    function toggleBulkBookMode() {
+      const s = document.getElementById("singleQuickBookForm"), b = document.getElementById("bulkQuickBookForm"), btn = document.getElementById("bulkToggleBtn");
+      const showBulk = b.style.display === "none";
+      s.style.display = showBulk ? "none" : "block"; b.style.display = showBulk ? "block" : "none";
+      btn.textContent = showBulk ? "✍️ ഒറ്റ പുസ്തകം ചേർക്കാൻ" : "📝 ഒന്നിച്ച് ചേർക്കാൻ";
+    }
+    async function saveQuickBook(e) {
+      e.preventDefault();
+      const titleEl = document.getElementById("qbTitle"), title = titleEl.value.trim(); if (!title) return;
+      const btn = document.getElementById("qbBtn"); btn.disabled = true; btn.textContent = "ചേർക്കുന്നു...";
+      try {
+        await saveRecord("books", { bookNo: document.getElementById("qbNo").value.trim(), title, author: document.getElementById("qbAuthor").value.trim(), category: document.getElementById("qbCat").value, status: "available", issuedTo: "", issuedDate: "", readersHistory: [], notes: "", image: "", createdAt: Date.now() });
+        titleEl.value = ""; document.getElementById("qbAuthor").value = ""; document.getElementById("qbNo").value = ""; titleEl.focus();
+        showToast("പുസ്തകം ചേർത്തു!");
+      } catch (err) { alert("പിശക്: " + err.message); }
+      finally { btn.disabled = false; btn.textContent = "➕ ചേർക്കുക"; }
+    }
+    async function saveBulkBooks() {
+      const txtEl = document.getElementById("bulkBookText"), lines = txtEl.value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      if (!lines.length) { alert("പുസ്തകങ്ങളുടെ പേരുകൾ ടൈപ്പ് ചെയ്യുക."); return; }
+      const btn = document.getElementById("bulkBookBtn"); btn.disabled = true; btn.textContent = "ചേർക്കുന്നു...";
+      try {
+        const batchLines = lines.slice(0, 400), cat = document.getElementById("bulkBookCat").value, now = Date.now(), batch = db.batch();
+        batchLines.forEach((line, idx) => {
+          const p = line.split(/\s+-\s+/);
+          batch.set(db.collection("books").doc(), { bookNo: "", title: p[0].trim(), author: p.length > 1 ? p.slice(1).join(" - ").trim() : "", category: cat, status: "available", issuedTo: "", issuedDate: "", readersHistory: [], notes: "", image: "", createdAt: now + idx });
+        });
+        await batch.commit(); txtEl.value = ""; toggleBulkBookMode(); showToast(`${batchLines.length} പുസ്തകങ്ങൾ ചേർത്തു!`);
+      } catch (err) { alert("പിശക്: " + err.message); }
+      finally { btn.disabled = false; btn.textContent = "✅ എല്ലാം ചേർക്കുക"; }
+    }
+    function renderBooks() {
+      const all = state.books || [], avail = all.filter(b => b.status !== "issued").length, issued = all.filter(b => b.status === "issued").length;
+      document.getElementById("bookTotalCount").textContent = all.length;
+      document.getElementById("bookAvailCount").textContent = avail;
+      document.getElementById("bookIssuedCount").textContent = issued;
+      const bc = document.getElementById("balavediBookCount");
+      if (bc) bc.textContent = all.length ? `കയ്യിലുള്ളവ: ${avail} / ആകെ: ${all.length} →` : "ഗ്രന്ഥശാല കാണുക →";
+
+      const q = (document.getElementById("bookSearch").value || "").trim().toLowerCase(), cat = document.getElementById("bookCatFilter").value;
+      const filtered = [...all].filter(b => {
+        const statusOk = bookStatusFilter === "all" || (bookStatusFilter === "readers" ? (b.status === "issued" || (Array.isArray(b.readersHistory) && b.readersHistory.length > 0)) : (b.status === "issued" ? "issued" : "available") === bookStatusFilter);
+        const catOk = !cat || b.category === cat;
+        const queryOk = !q || (b.title||"").toLowerCase().includes(q) || (b.author||"").toLowerCase().includes(q) || (b.bookNo||"").toLowerCase().includes(q) || (b.issuedTo||"").toLowerCase().includes(q);
+        return statusOk && catOk && queryOk;
+      }).sort((a, b) => (a.bookNo || a.title || "").localeCompare(b.bookNo || b.title || "", "ml", { numeric: true }));
+
+      const el = document.getElementById("booksList");
+      if (!filtered.length) { el.innerHTML = `<div class="empty-state">${all.length ? "ഫിൽട്ടറിന് അനുയോജ്യമായ പുസ്തകങ്ങൾ ഇല്ല" : "പുസ്തകങ്ങൾ ചേർത്തിട്ടില്ല"}</div>`; return; }
+      el.innerHTML = filtered.map(b => {
+        const isIss = b.status === "issued", history = Array.isArray(b.readersHistory) ? b.readersHistory : [];
+        return `
+          <div class="item-card">
+            <div class="item-top">
+              <div><div class="item-name">${b.bookNo ? `#${esc(b.bookNo)} ` : ""}${esc(b.title)}</div><div class="item-sub">${b.author ? `✍️ ${esc(b.author)}` : "-"} • 📚 ${esc(b.category || "")}</div></div>
+              <span class="badge ${isIss ? "badge-gold" : "badge-green"}">${isIss ? "📖 വായനയിൽ" : "✅ കയ്യിലുണ്ട്"}</span>
+            </div>
+            ${isIss && b.issuedTo ? `<div style="margin-top:6px;font-size:12px;color:#b45309;font-weight:600;">👤 വായിക്കുന്നത്: ${esc(b.issuedTo)}${b.issuedDate ? ` (${esc(b.issuedDate)})` : ""}</div>` : ""}
+            ${history.length ? `<div style="margin-top:6px;font-size:12px;opacity:0.85;">🕒 വായിച്ചവർ: ${history.map(h => `${esc(h.name)}${h.date ? ` (${esc(h.date)})` : ""}`).join(", ")}</div>` : ""}
+            ${b.notes ? `<div style="margin-top:4px;font-size:12px;color:var(--text-soft);">${esc(b.notes)}</div>` : ""}
+            ${b.image ? `<img src="${safeUrl(b.image)}" class="item-thumb" onclick="viewItemPhoto('books','${esc(b.id)}')" />` : ""}
+            <div class="item-actions admin-only" style="width:100%;">
+              ${isIss ? `<button class="btn btn-primary btn-sm" onclick="returnBook('${esc(b.id)}')">✅ തിരികെ ലഭിച്ചു</button>` : `<button class="btn btn-primary btn-sm" onclick="openBookIssueModal('${esc(b.id)}')">📖 വായനയ്ക്ക് നൽകുക</button>`}
+              <button class="btn btn-soft btn-sm" onclick="openBookModal('${esc(b.id)}')">✏️ എഡിറ്റ്</button>
+              <button class="btn btn-danger btn-sm" onclick="removeRecord('books','${esc(b.id)}')">🗑️ നീക്കം</button>
+            </div>
+          </div>`;
+      }).join("");
+    }
+    function openBookModal(id = "") {
+      const item = id ? state.books.find(x => x.id === id) || {} : {}, cats = ["നോവൽ","കഥ","ബാലസാഹിത്യം","പഠനം","കവിത","ചരിത്രം","മറ്റുള്ളവ"];
+      openModal(id ? "✏️ പുസ്തകം എഡിറ്റ്" : "➕ പുതിയ പുസ്തകം ചേർക്കുക", `
+        <form onsubmit="saveBookForm(event,'${esc(id)}')">
+          <div class="form-group"><label>പുസ്തക നമ്പർ</label><input type="text" id="bkNo" value="${esc(item.bookNo||'')}" /></div>
+          <div class="form-group"><label>പുസ്തകത്തിന്റെ പേര് *</label><input type="text" id="bkTitle" value="${esc(item.title||'')}" required /></div>
+          <div class="form-group"><label>എഴുത്തുകാരൻ</label><input type="text" id="bkAuthor" value="${esc(item.author||'')}" /></div>
+          <div class="form-group"><label>വിഭാഗം</label><select id="bkCat">${cats.map(c=>`<option value="${c}" ${item.category===c?'selected':''}>${c}</option>`).join("")}</select></div>
+          <div class="form-group"><label>കുറിപ്പ്</label><textarea id="bkNotes" rows="2">${esc(item.notes||'')}</textarea></div>
+          <div class="form-group"><label>പുസ്തകത്തിന്റെ കവർ ഫോട്ടോ</label><input type="file" id="bkImg" accept="image/*" /></div>
+          <button type="submit" class="btn btn-primary btn-block" id="bkSaveBtn">സേവ് ചെയ്യുക</button>
+        </form>
+      `);
+    }
+    async function saveBookForm(e, id) {
+      e.preventDefault(); const btn = document.getElementById("bkSaveBtn"); btn.disabled = true; btn.textContent = "സേവ് ചെയ്യുന്നു...";
+      try {
+        const old = id ? state.books.find(x => x.id === id) || {} : {};
+        const obj = { bookNo: document.getElementById("bkNo").value.trim(), title: document.getElementById("bkTitle").value.trim(), author: document.getElementById("bkAuthor").value.trim(), category: document.getElementById("bkCat").value, notes: document.getElementById("bkNotes").value.trim(), status: old.status || "available", issuedTo: old.issuedTo || "", issuedDate: old.issuedDate || "", readersHistory: Array.isArray(old.readersHistory) ? old.readersHistory : [], image: old.image || "", createdAt: old.createdAt || Date.now() };
+        const file = document.getElementById("bkImg").files[0]; if (file) obj.image = await compressImage(file, 500, 0.72, false);
+        if (id) obj.id = id;
+        await saveRecord("books", obj); closeModal(); showToast("പുസ്തകം സേവ് ചെയ്തു!");
+      } catch (err) { alert("പിശക്: " + err.message); btn.disabled = false; btn.textContent = "സേവ് ചെയ്യുക"; }
+    }
+    function openBookIssueModal(id) {
+      const b = state.books.find(x => x.id === id); if (!b) return;
+      openModal("📖 വായനയ്ക്ക് നൽകുക", `<div class="info-note">പുസ്തകം: <strong>${esc(b.title)}</strong></div><form onsubmit="submitBookIssue(event,'${esc(id)}')"><div class="form-group"><label>വായിക്കുന്ന ആളുടെ പേര് *</label><input type="text" id="issName" required /></div><div class="form-group"><label>തീയതി *</label><input type="date" id="issDate" value="${new Date().toISOString().slice(0,10)}" required /></div><button type="submit" class="btn btn-primary btn-block">നൽകുക</button></form>`);
+    }
+    async function submitBookIssue(e, id) {
+      e.preventDefault();
+      try { await saveRecord("books", { id, status: "issued", issuedTo: document.getElementById("issName").value.trim(), issuedDate: document.getElementById("issDate").value }); closeModal(); showToast("വായനയ്ക്ക് നൽകി!"); }
+      catch (err) { alert("പിശക്: " + err.message); }
+    }
+    async function returnBook(id) {
+      const b = state.books.find(x => x.id === id); if (!b) return;
+      if (!confirm(`"${b.title}" തിരികെ ലഭിച്ചുവോ?`)) return;
+      try {
+        const hist = Array.isArray(b.readersHistory) ? [...b.readersHistory] : [];
+        if (b.issuedTo) hist.unshift({ name: b.issuedTo, date: b.issuedDate || new Date().toISOString().slice(0,10) });
+        await saveRecord("books", { id, status: "available", issuedTo: "", issuedDate: "", readersHistory: hist.slice(0, 30) });
+        showToast("പുസ്തകം തിരികെ രേഖപ്പെടുത്തി!");
+      } catch (err) { alert("പിശക്: " + err.message); }
+    }
+
+    // ==================== മറ്റ് സെക്ഷനുകൾ ====================
+    function renderNotices() {
+      const list = [...state.notices].filter(n => noticeFilter === "all" || n.type === noticeFilter).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+      const el = document.getElementById("noticesList");
+      if (!list.length) { el.innerHTML = `<div class="empty-state">അറിയിപ്പുകളോ പരിപാടികളോ ഇല്ല</div>`; return; }
+      el.innerHTML = list.map(n => `<div class="item-card"><div class="item-top"><div><div class="item-name">${esc(n.title)}</div><div class="item-sub">📅 ${esc(n.date || "-")} ${n.venue ? "• 📍 " + esc(n.venue) : ""}</div></div><span class="badge ${n.type==='event'?'badge-navy':'badge-green'}">${n.type==='event'?'🎉 പരിപാടി':'📢 അറിയിപ്പ്'}</span></div><p style="font-size:13px;color:var(--text-soft);margin-top:8px;white-space:pre-line;">${esc(n.details || "")}</p><div class="item-actions admin-only" style="width:100%;"><button class="btn btn-soft btn-sm" onclick="openNoticeModal('${esc(n.id)}')">✏️ എഡിറ്റ്</button><button class="btn btn-danger btn-sm" onclick="removeRecord('notices','${esc(n.id)}')">🗑️ നീക്കം</button></div></div>`).join("");
+    }
+    function renderGallery() {
+      const list = [...state.gallery].filter(g => galleryFilter === "all" || (g.mediaType || "image") === galleryFilter).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      const el = document.getElementById("galleryGrid");
+      if (!list.length) { el.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">ഫോട്ടോകളോ വീഡിയോകളോ ചേർത്തിട്ടില്ല</div>`; return; }
+      el.innerHTML = list.map(g => {
+        const isVideo = g.mediaType === "video", ytId = isVideo ? extractYouTubeId(g.videoUrl || "") : "";
+        const mediaHtml = isVideo
+          ? (ytId ? `<img src="https://img.youtube.com/vi/${esc(ytId)}/hqdefault.jpg" alt="${esc(g.title)}" /><div class="play-overlay">▶</div><span class="media-type-tag">🎬 YouTube</span>`
+                  : `<video src="${safeUrl(g.videoUrl)}" muted playsinline preload="metadata"></video><div class="play-overlay">▶</div><span class="media-type-tag">🎬 വീഡിയോ</span>`)
+          : `<img src="${safeUrl(g.image)}" alt="${esc(g.title)}" />`;
+        return `<div class="gallery-item"><div class="gallery-media-wrap" onclick="viewGalleryItem('${esc(g.id)}')">${mediaHtml}</div><button class="gallery-del admin-only" onclick="removeRecord('gallery','${esc(g.id)}')">🗑️</button><div class="gallery-caption"><div style="font-weight:600;color:var(--heading);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(g.title || (isVideo ? "വീഡിയോ" : "ഫോട്ടോ"))}</div><div style="font-size:10.5px;color:var(--muted);">${esc(g.date || "")}</div></div></div>`;
+      }).join("");
+    }
+    function calcBalance() {
+      let income = 0, expense = 0;
+      state.accounts.forEach(a => { const amt = Number(a.amount) || 0; if (a.type === "income") income += amt; else expense += amt; });
+      return { income, expense, balance: income - expense };
+    }
+    function renderAccounts() {
+      const { income, expense, balance } = calcBalance();
+      document.getElementById("accTotalIn").textContent = "₹" + income.toLocaleString("en-IN");
+      document.getElementById("accTotalOut").textContent = "₹" + expense.toLocaleString("en-IN");
+      document.getElementById("accBalance").textContent = "₹" + balance.toLocaleString("en-IN");
+      const s = state.settings;
+      document.getElementById("upiDisplayBox").innerHTML = `<div style="font-weight:700;font-size:14px;color:var(--heading);">${esc(s.upiName || "ജനഹൃദയ സൗഹൃദ കൂട്ടായ്മ")}</div>${s.qrImage ? `<img src="${safeUrl(s.qrImage)}" class="upi-qr" alt="UPI QR" />` : `<div style="margin:10px 0;font-size:12px;color:var(--muted);">QR കോഡ് അപ്‌ലോഡ് ചെയ്തിട്ടില്ല</div>`}${s.upiId ? `<div style="font-size:13px;margin:8px 0;">UPI ID: <strong style="color:var(--primary-text);">${esc(s.upiId)}</strong></div><button class="btn btn-soft btn-sm" onclick="copyUpi()">📋 UPI ID കോപ്പി ചെയ്യുക</button>` : `<div style="font-size:12px;color:var(--muted);">Admin ലോഗിൻ ചെയ്ത് UPI ID ചേർക്കാം</div>`}`;
+      const list = [...state.accounts].sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+      const el = document.getElementById("accountsList");
+      if (!list.length) { el.innerHTML = `<div class="empty-state">കണക്കുകൾ ചേർത്തിട്ടില്ല</div>`; return; }
+      el.innerHTML = list.map(a => `<div class="item-card"><div class="item-top"><div><div class="item-name">${esc(a.title)}</div><div class="item-sub">📅 ${esc(a.date || "")}</div></div><div style="font-weight:700;font-size:15px;color:${a.type==='income'?'var(--primary-text)':'#ef4444'};">${a.type==='income'?'+':'-'} ₹${Number(a.amount||0).toLocaleString("en-IN")}</div></div><div class="item-actions admin-only" style="width:100%;"><button class="btn btn-soft btn-sm" onclick="openAccountModal('${esc(a.id)}')">✏️ എഡിറ്റ്</button><button class="btn btn-danger btn-sm" onclick="removeRecord('accounts','${esc(a.id)}')">🗑️ നീക്കം</button></div></div>`).join("");
+    }
+    function renderClubSection(col) {
+      const q = (document.getElementById(col + "Search").value || "").trim().toLowerCase(), cat = document.getElementById(col + "CatFilter").value;
+      const list = [...state[col]].filter(x => (!q || (x.title||"").toLowerCase().includes(q) || (x.details||"").toLowerCase().includes(q) || (x.highlight||"").toLowerCase().includes(q)) && (!cat || x.category === cat)).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+      const el = document.getElementById(col + "List");
+      if (!list.length) { el.innerHTML = `<div class="empty-state">${SECTION_META[col].empty}</div>`; return; }
+      el.innerHTML = list.map(x => `<div class="item-card"><div class="item-top"><div><div class="item-name">${esc(x.title)}</div><div class="item-sub">📅 ${esc(x.date || "-")} ${x.venue ? "• 📍 " + esc(x.venue) : ""}</div></div>${x.category ? `<span class="badge badge-navy">${esc(x.category)}</span>` : ""}</div>${x.highlight ? `<div style="margin-top:6px;font-size:12.5px;font-weight:600;color:var(--primary-text);">${esc(x.highlight)}</div>` : ""}${x.details ? `<p style="font-size:13px;color:var(--text-soft);margin-top:6px;white-space:pre-line;">${esc(x.details)}</p>` : ""}${x.image ? `<img src="${safeUrl(x.image)}" class="item-thumb" onclick="viewItemPhoto('${col}','${esc(x.id)}')" />` : ""}<div class="item-actions admin-only" style="width:100%;"><button class="btn btn-soft btn-sm" onclick="openSectionModal('${col}','${esc(x.id)}')">✏️ എഡിറ്റ്</button><button class="btn btn-danger btn-sm" onclick="removeRecord('${col}','${esc(x.id)}')">🗑️ നീക്കം</button></div></div>`).join("");
+    }
+    function renderSponsors() {
+      const list = [...state.sponsors].sort((a, b) => (Number(a.order) || 99) - (Number(b.order) || 99));
+      const el = document.getElementById("sponsorsList");
+      if (!list.length) { el.innerHTML = `<div class="empty-state">സ്പോൺസർമാരെ ചേർത്തിട്ടില്ല</div>`; return; }
+      el.innerHTML = list.map(s => `<div class="item-card"><div class="sponsor-row">${s.image ? `<img src="${safeUrl(s.image)}" class="sponsor-logo" alt="${esc(s.name)}" onclick="viewItemPhoto('sponsors','${esc(s.id)}')" />` : `<div class="sponsor-logo" style="display:flex;align-items:center;justify-content:center;font-size:24px;">🤝</div>`}<div style="flex:1;min-width:0;"><div class="item-top"><div class="item-name">${esc(s.name)}</div>${s.tier ? `<span class="badge badge-gold">⭐ ${esc(s.tier)}</span>` : ""}</div>${s.details ? `<div style="font-size:12.5px;color:var(--text-soft);margin-top:4px;white-space:pre-line;">${esc(s.details)}</div>` : ""}</div></div><div class="item-actions">${s.phone ? `<a class="action-link call-link" href="tel:${esc(s.phone)}">📞 വിളിക്കുക</a><a class="action-link wa-link" target="_blank" href="https://wa.me/${waNum(s.phone)}">💬 WhatsApp</a>` : ""}${s.link ? `<a class="action-link call-link" target="_blank" href="${safeUrl(s.link)}">🌐 ലിങ്ക്</a>` : ""}<button class="btn btn-soft btn-sm admin-only" onclick="openSponsorsModal('${esc(s.id)}')">✏️ എഡിറ്റ്</button><button class="btn btn-danger btn-sm admin-only" onclick="removeRecord('sponsors','${esc(s.id)}')">🗑️ നീക്കം</button></div></div>`).join("");
+    }
+
+    // ==================== Admin & Auth ====================
+    function handleAdminClick() {
+      if (isAdmin) { openAccountSettingsModal(); return; }
+      openModal("🔐 Admin ലോഗിൻ", `<form onsubmit="submitFirebaseLogin(event)"><div class="form-group"><label>ഇമെയിൽ (Login ID)</label><input type="email" id="loginEmail" required placeholder="admin@gmail.com" /></div><div class="form-group"><label>പാസ്‌വേഡ് (Password)</label><input type="password" id="loginPass" required placeholder="••••••••" /></div><button type="submit" class="btn btn-navy btn-block" id="loginSubmitBtn">ലോഗിൻ ചെയ്യുക</button><div style="text-align:center;margin-top:12px;"><button type="button" class="link-btn" onclick="openForgotPasswordModal()">🔑 പാസ്‌വേഡ് മറന്നോ?</button></div></form>`);
+    }
+    async function submitFirebaseLogin(e) {
+      e.preventDefault(); const btn = document.getElementById("loginSubmitBtn"); btn.disabled = true; btn.textContent = "ലോഗിൻ ചെയ്യുന്നു...";
+      try { await auth.signInWithEmailAndPassword(document.getElementById("loginEmail").value.trim(), document.getElementById("loginPass").value); closeModal(); showToast("Admin ലോഗിൻ വിജയകരം!"); }
+      catch (err) { alert("ലോഗിൻ പരാജയപ്പെട്ടു: " + err.message); btn.disabled = false; btn.textContent = "ലോഗിൻ ചെയ്യുക"; }
+    }
+    function openForgotPasswordModal() {
+      openModal("🔑 പാസ്‌വേഡ് റീസെറ്റ്", `<div class="info-note">നിങ്ങളുടെ Admin ഇമെയിൽ നൽകിയാൽ, പുതിയ പാസ്‌വേഡ് സെറ്റ് ചെയ്യാനുള്ള ലിങ്ക് ആ ഇമെയിലിലേക്ക് വരുന്നതാണ്.</div><form onsubmit="submitForgotPassword(event)"><div class="form-group"><label>Admin ഇമെയിൽ *</label><input type="email" id="resetEmail" required /></div><button type="submit" class="btn btn-primary btn-block" id="resetBtn">റീസെറ്റ് ലിങ്ക് അയക്കുക</button></form>`);
+    }
+    async function submitForgotPassword(e) {
+      e.preventDefault(); const btn = document.getElementById("resetBtn"); btn.disabled = true; btn.textContent = "അയക്കുന്നു...";
+      try { await auth.sendPasswordResetEmail(document.getElementById("resetEmail").value.trim()); closeModal(); alert("പാസ്‌വേഡ് റീസെറ്റ് ലിങ്ക് ഇമെയിലിലേക്ക് അയച്ചിട്ടുണ്ട്."); }
+      catch (err) { alert("പിശക്: " + err.message); btn.disabled = false; btn.textContent = "റീസെറ്റ് ലിങ്ക് അയക്കുക"; }
+    }
+
+    function openAccountSettingsModal() {
+      const user = auth.currentUser; if (!user) return;
+      const s = state.settings;
+      openModal("⚙️ Admin അക്കൗണ്ട് & അപ്‌ഡേറ്റ് സെറ്റിംഗ്സ്", `
+        <div class="info-note">Login ID: <strong>${esc(user.email || "")}</strong><br/>ഇപ്പോഴത്തെ APK വേർഷൻ: <strong>v${esc(APP_VERSION_NAME)} (Build #${APP_VERSION_CODE})</strong></div>
+        <div class="card" style="padding:12px;margin-bottom:12px;"><div style="font-weight:700;font-size:14px;color:var(--heading);margin-bottom:6px;">🚀 പുതിയ APK അപ്‌ഡേറ്റ് (എല്ലാവർക്കും നോട്ടിഫിക്കേഷൻ)</div><form onsubmit="saveUpdateSettings(event)"><div class="form-group"><label>പുതിയ Build നമ്പർ *</label><input type="number" id="upCode" value="${esc(s.updateVersionCode || APP_VERSION_CODE || '')}" required /></div><div class="form-group"><label>വേർഷൻ പേര്</label><input type="text" id="upName" value="${esc(s.updateVersionName || '')}" placeholder="1.0.13" /></div><div class="form-group"><label>APK ലിങ്ക് (ശൂന്യമാക്കിയാൽ GitHub Release എടുക്കും)</label><input type="url" id="upUrl" value="${esc(s.updateApkUrl || '')}" placeholder="${DEFAULT_APK_URL}" /></div><div class="form-group"><label>പുതിയ മാറ്റങ്ങൾ</label><textarea id="upNotes" rows="2">${esc(s.updateNotes || '')}</textarea></div><div class="form-group"><label><input type="checkbox" id="upForce" ${s.forceUpdate?'checked':''} style="width:auto;margin-right:6px;" /> നിർബന്ധമായും അപ്‌ഡേറ്റ് ചെയ്യണം</label></div><button type="submit" class="btn btn-primary btn-block">💾 സേവ് ചെയ്ത് എല്ലാവർക്കും അലേർട്ട് അയക്കുക</button></form></div>
+        <div class="card" style="padding:12px;margin-bottom:12px;"><div style="font-weight:700;font-size:14px;color:var(--heading);margin-bottom:8px;">🔑 പാസ്‌വേഡ് മാറ്റുക</div><form onsubmit="submitChangePassword(event)"><div class="form-group"><label>നിലവിലെ പാസ്‌വേഡ് *</label><input type="password" id="cpCurrent" required /></div><div class="form-group"><label>പുതിയ പാസ്‌വേഡ് *</label><input type="password" id="cpNew" required minlength="6" /></div><button type="submit" class="btn btn-primary btn-block" id="cpBtn">പാസ്‌വേഡ് മാറ്റുക</button></form></div>
+        <div class="card" style="padding:12px;margin-bottom:12px;"><div style="font-weight:700;font-size:14px;color:var(--heading);margin-bottom:8px;">📧 Login ID (ഇമെയിൽ) മാറ്റുക</div><form onsubmit="submitChangeEmail(event)"><div class="form-group"><label>പുതിയ ഇമെയിൽ *</label><input type="email" id="ceNew" required /></div><div class="form-group"><label>നിലവിലെ പാസ്‌വേഡ് *</label><input type="password" id="cePass" required /></div><button type="submit" class="btn btn-navy btn-block" id="ceBtn">Login ID മാറ്റുക</button></form></div>
+        <div class="card" style="padding:12px;margin-bottom:12px;"><div style="font-weight:700;font-size:14px;color:var(--heading);margin-bottom:6px;">🎬 വീഡിയോ അപ്‌ലോഡ് (Cloudinary)</div><form onsubmit="saveCloudForm(event)"><div class="form-group"><label>Cloud Name</label><input type="text" id="clName" value="${esc(s.cloudinaryCloud || '')}" /></div><div class="form-group"><label>Upload Preset</label><input type="text" id="clPreset" value="${esc(s.cloudinaryPreset || '')}" /></div><button type="submit" class="btn btn-soft btn-block">സേവ് ചെയ്യുക</button></form></div>
+        <button class="btn btn-danger btn-block" onclick="doLogout()">🚪 Admin ലോഗൗട്ട്</button>`);
+    }
+    async function saveUpdateSettings(e) {
+      e.preventDefault();
+      try {
+        await saveClubSettings({
+          updateVersionCode: Number(document.getElementById("upCode").value) || 0,
+          updateVersionName: document.getElementById("upName").value.trim(),
+          updateApkUrl: document.getElementById("upUrl").value.trim(),
+          updateNotes: document.getElementById("upNotes").value.trim(),
+          forceUpdate: document.getElementById("upForce").checked,
+          updateNotifiedAt: Date.now()
+        });
+        showToast("അപ്‌ഡേറ്റ് വിവരങ്ങളും നോട്ടിഫിക്കേഷനും അയച്ചു!");
+      } catch (err) { alert("പിശക്: " + err.message); }
+    }
+    async function submitChangePassword(e) {
+      e.preventDefault(); const user = auth.currentUser, btn = document.getElementById("cpBtn"); btn.disabled = true; btn.textContent = "മാറ്റുന്നു...";
+      try { await user.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(user.email, document.getElementById("cpCurrent").value)); await user.updatePassword(document.getElementById("cpNew").value); closeModal(); showToast("പാസ്‌വേഡ് മാറ്റി!"); }
+      catch (err) { alert("പിശക്: " + err.message); btn.disabled = false; btn.textContent = "പാസ്‌വേഡ് മാറ്റുക"; }
+    }
+    async function submitChangeEmail(e) {
+      e.preventDefault(); const user = auth.currentUser, newEmail = document.getElementById("ceNew").value.trim(), btn = document.getElementById("ceBtn"); btn.disabled = true; btn.textContent = "മാറ്റുന്നു...";
+      try {
+        await user.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(user.email, document.getElementById("cePass").value));
+        if (typeof user.verifyBeforeUpdateEmail === "function") { await user.verifyBeforeUpdateEmail(newEmail); closeModal(); alert(newEmail + " എന്ന ഇമെയിലിലേക്ക് വെരിഫിക്കേഷൻ ലിങ്ക് അയച്ചിട്ടുണ്ട്."); }
+        else { await user.updateEmail(newEmail); closeModal(); showToast("Login ID മാറ്റി!"); }
+      } catch (err) { alert("പിശക്: " + err.message); btn.disabled = false; btn.textContent = "Login ID മാറ്റുക"; }
+    }
+    async function saveCloudForm(e) { e.preventDefault(); try { await saveClubSettings({ cloudinaryCloud: document.getElementById("clName").value.trim(), cloudinaryPreset: document.getElementById("clPreset").value.trim() }); showToast("സേവ് ചെയ്തു!"); } catch (err) { alert("പിശക്: " + err.message); } }
+    function doLogout() { if (!confirm("Admin ലോഗൗട്ട് ചെയ്യണോ?")) return; auth.signOut(); closeModal(); showToast("ലോഗൗട്ട് ചെയ്തു"); }
+
+    function updateAdminUI() {
+      document.body.classList.toggle("is-admin", isAdmin);
+      const btn = document.getElementById("adminToggleBtn"); btn.classList.toggle("active", isAdmin); btn.innerHTML = isAdmin ? "🔓 Admin" : "🔒 Admin";
+      document.getElementById("drawerAdminStatus").textContent = isAdmin ? "🔓 Admin Logged In" : "Guest View";
+      document.getElementById("drawerAdminBtn").innerHTML = isAdmin ? `<span class="drawer-ico">🔓</span> Admin പാനൽ / ലോഗൗട്ട്` : `<span class="drawer-ico">🔒</span> Admin ലോഗിൻ`;
+    }
+
+    // ==================== Dark / Light Mode & Themes ====================
+    function loadInitialTheme() { try { const s = JSON.parse(localStorage.getItem("janahridaya_theme") || "null"); if (s) applyTheme(s, false); else updateDarkToggleUI(false); } catch {} }
+    function updateDarkToggleUI(isDark) {
+      document.body.classList.toggle("dark-mode", isDark);
+      document.body.classList.toggle("dark", isDark);
+      document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
+      const hBtn = document.getElementById("themeToggleBtn"); if (hBtn) hBtn.textContent = isDark ? "☀️" : "🌙";
+      const dIco = document.getElementById("drawerDarkIco"); if (dIco) dIco.textContent = isDark ? "☀️" : "🌙";
+      const dLbl = document.getElementById("drawerDarkLabel"); if (dLbl) dLbl.textContent = isDark ? "ലൈറ്റ് മോഡ് (Light Mode)" : "ഡാർക്ക് മോഡ് (Dark Mode)";
+    }
+    function toggleDarkLight() {
+      const cur = getCurrentTheme();
+      if (cur.dark) {
+        let prev = null;
+        try { prev = JSON.parse(localStorage.getItem("janahridaya_last_light_theme") || "null"); } catch {}
+        applyTheme(prev || state.settings.defaultTheme || PRESET_THEMES[0], true);
+        showToast("☀️ ലൈറ്റ് മോഡിലേക്ക് മാറ്റി");
+      } else {
+        localStorage.setItem("janahridaya_last_light_theme", JSON.stringify(cur));
+        applyTheme(PRESET_THEMES.find(x => x.id === "dark"), true);
+        showToast("🌙 ഡാർക്ക് മോഡിലേക്ക് മാറ്റി");
+      }
+    }
+    function applyTheme(t, saveLocal = true) {
+      const r = document.documentElement.style, dark = !!t.dark;
+      r.setProperty("--navy", t.navy || "#0a2540"); r.setProperty("--primary", t.primary || "#0b4f32"); r.setProperty("--primary-light", t.primary || "#146c43");
+      r.setProperty("--bg", dark ? "#0b1120" : (t.bg || "#f4f7f9")); r.setProperty("--card", dark ? "#111827" : "#ffffff");
+      r.setProperty("--text", dark ? "#f1f5f9" : "#111827"); r.setProperty("--text-soft", dark ? "#cbd5e1" : "#334155"); r.setProperty("--muted", dark ? "#94a3b8" : "#5b6472");
+      r.setProperty("--border", dark ? "#1e293b" : "#e2e8f0"); r.setProperty("--heading", dark ? "#f1f5f9" : (t.navy || "#0a2540"));
+      r.setProperty("--primary-text", dark ? "#34d399" : (t.primary || "#0b4f32")); r.setProperty("--navy-soft", dark ? "#1e293b" : "#eaf0f8"); r.setProperty("--primary-soft", dark ? "#064e3b" : "#e6f3ec");
+      document.getElementById("metaThemeColor").setAttribute("content", currentTab === "balavedi" ? "#ec4899" : (t.navy || "#0a2540"));
+      updateDarkToggleUI(dark);
+      if (saveLocal) localStorage.setItem("janahridaya_theme", JSON.stringify(t));
+    }
+    function getCurrentTheme() { try { return JSON.parse(localStorage.getItem("janahridaya_theme") || "null") || PRESET_THEMES[0]; } catch { return PRESET_THEMES[0]; } }
+    function openThemeModal() {
+      const cur = getCurrentTheme();
+      openModal("🎨 നിറങ്ങളും തീമും മാറ്റുക", `
+        <div style="font-size:12.5px;font-weight:700;color:var(--heading);margin-bottom:8px;">റെഡിമെയ്ഡ് തീമുകൾ (10 നിറങ്ങൾ)</div>
+        <div class="theme-grid">${PRESET_THEMES.map(t => `<button type="button" class="theme-swatch ${cur.id===t.id?'selected':''}" onclick="selectPresetTheme('${t.id}')"><div class="swatch-dots"><span class="swatch-dot" style="background:${t.navy};"></span><span class="swatch-dot" style="background:${t.primary};"></span><span class="swatch-dot" style="background:${t.bg};"></span></div><span>${t.name}</span></button>`).join("")}</div>
+        <div style="font-size:12.5px;font-weight:700;color:var(--heading);margin-bottom:8px;">ഇഷ്ടമുള്ള നിറം തിരഞ്ഞെടുക്കുക (Custom)</div>
+        <div class="color-picker-row"><div class="form-group" style="margin:0;"><label>ഹെഡർ</label><input type="color" id="custNavy" value="${esc(cur.navy||'#0a2540')}" oninput="applyCustomColor()" /></div><div class="form-group" style="margin:0;"><label>ബട്ടൺ</label><input type="color" id="custPrimary" value="${esc(cur.primary||'#0b4f32')}" oninput="applyCustomColor()" /></div><div class="form-group" style="margin:0;"><label>പശ്ചാത്തലം</label><input type="color" id="custBg" value="${esc(cur.bg||'#f4f7f9')}" oninput="applyCustomColor()" /></div></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;"><button type="button" class="btn btn-soft btn-sm" onclick="resetTheme()">↺ പഴയ നിറം</button>${isAdmin ? `<button type="button" class="btn btn-primary btn-sm" onclick="saveDefaultTheme()">💾 എല്ലാവർക്കുമായി സേവ് ചെയ്യുക</button>` : ""}</div>`);
+    }
+    function selectPresetTheme(id) { const t = PRESET_THEMES.find(x => x.id === id) || PRESET_THEMES[0]; applyTheme(t, true); openThemeModal(); showToast("നിറം മാറ്റി: " + t.name); }
+    function applyCustomColor() { applyTheme({ id: "custom", name: "Custom", navy: document.getElementById("custNavy").value, primary: document.getElementById("custPrimary").value, bg: document.getElementById("custBg").value, dark: false }, true); }
+    function resetTheme() { localStorage.removeItem("janahridaya_theme"); applyTheme(state.settings.defaultTheme || PRESET_THEMES[0], false); openThemeModal(); showToast("പഴയ നിറത്തിലേക്ക് മാറ്റി"); }
+    async function saveDefaultTheme() { try { await saveClubSettings({ defaultTheme: getCurrentTheme() }); showToast("എല്ലാവർക്കുമായി തീം സേവ് ചെയ്തു!"); } catch (err) { alert("പിശക്: " + err.message); } }
+
+    // ==================== മോഡലുകൾ ====================
+    function openClubModal() { const s = state.settings; openModal("🏡 ക്ലബ്ബ് വിവരങ്ങളും ലോഗോയും", `<form onsubmit="saveClubForm(event)"><div class="form-group"><label>ലോഗോ മാറ്റുക</label><div class="logo-preview-wrap"><img src="${safeUrl(s.logoImage||DEFAULT_LOGO)}" alt="Logo" /><div style="font-size:12px;">നിലവിലുള്ള ലോഗോ</div></div><input type="file" id="fLogoFile" accept="image/*" /></div><div class="form-group"><label>വിവരണം</label><textarea id="fAbout" rows="4" required>${esc(s.about)}</textarea></div><div class="form-group"><label>വിലാസം</label><input type="text" id="fPlace" value="${esc(s.place)}" required /></div><div class="form-group"><label>സ്ഥാപിത വർഷം</label><input type="text" id="fEstd" value="${esc(s.established||'2026')}" /></div><div class="form-group"><label>ഫോൺ</label><input type="tel" id="fPhone" value="${esc(s.phone||'')}" /></div><div class="form-group"><label>Instagram Username / URL</label><input type="text" id="fIg" value="${esc(s.instagramUrl||s.instagramHandle||'')}" placeholder="@janahridaya_club" /></div><div class="form-group"><label>Facebook Page URL</label><input type="url" id="fFb" value="${esc(s.facebookUrl||'')}" placeholder="https://facebook.com/..." /></div><button type="submit" class="btn btn-primary btn-block" id="clubSaveBtn">സേവ് ചെയ്യുക</button></form>`); }
+    async function saveClubForm(e) {
+      e.preventDefault(); const btn = document.getElementById("clubSaveBtn"); btn.disabled = true; btn.textContent = "സേവ് ചെയ്യുന്നു...";
+      try {
+        const igVal = document.getElementById("fIg").value.trim();
+        const updates = {
+          about: document.getElementById("fAbout").value.trim(),
+          place: document.getElementById("fPlace").value.trim(),
+          established: document.getElementById("fEstd").value.trim(),
+          phone: document.getElementById("fPhone").value.trim(),
+          facebookUrl: document.getElementById("fFb").value.trim()
+        };
+        if (igVal) {
+          if (/^https?:\/\//i.test(igVal)) updates.instagramUrl = igVal;
+          else { updates.instagramHandle = igVal; updates.instagramUrl = formatIgLink(igVal); }
+        }
+        const file = document.getElementById("fLogoFile").files[0]; if (file) updates.logoImage = await compressImage(file, 320, 0.85, true);
+        await saveClubSettings(updates); closeModal(); showToast("അപ്ഡേറ്റ് ചെയ്തു!");
+      } catch (err) { alert("പിശക്: " + err.message); btn.disabled = false; btn.textContent = "സേവ് ചെയ്യുക"; }
+    }
+
+    function openCommitteeModal(id = "") {
+      const item = id ? state.committee.find(x => x.id === id) || {} : {};
+      openModal(id ? "✏️ ഭാരവാഹി എഡിറ്റ്" : "➕ പുതിയ ഭാരവാഹി", `
+        <form onsubmit="saveCommitteeForm(event,'${esc(id)}')">
+          <div class="form-group"><label>ഫോട്ടോ (ഐച്ഛികം)</label>${item.image ? `<div class="logo-preview-wrap"><img src="${safeUrl(item.image)}" style="border-radius:50%;object-fit:cover;" /><span style="font-size:12px;">നിലവിലുള്ള ഫോട്ടോ</span></div>` : ""}<input type="file" id="cImg" accept="image/*" /></div>
+          <div class="form-group"><label>പേര് *</label><input type="text" id="cName" value="${esc(item.name||'')}" required /></div>
+          <div class="form-group"><label>സ്ഥാനം *</label><input type="text" id="cRole" value="${esc(item.role||'')}" required /></div>
+          <div class="form-group"><label>ഫോൺ / WhatsApp</label><input type="tel" id="cPhone" value="${esc(item.phone||'')}" /></div>
+          <div class="form-group"><label>Instagram ID / ലിങ്ക് (ഐച്ഛികം)</label><input type="text" id="cIg" value="${esc(item.instagram||'')}" placeholder="@username അല്ലെങ്കിൽ ലിങ്ക്" /></div>
+          <div class="form-group"><label>ക്രമം</label><input type="number" id="cOrder" value="${esc(item.order||1)}" /></div>
+          <button type="submit" class="btn btn-primary btn-block" id="cSaveBtn">സേവ് ചെയ്യുക</button>
+        </form>
+      `);
+    }
+    async function saveCommitteeForm(e, id) {
+      e.preventDefault(); const btn = document.getElementById("cSaveBtn"); btn.disabled = true; btn.textContent = "സേവ് ചെയ്യുന്നു...";
+      try {
+        const old = id ? state.committee.find(x => x.id === id) || {} : {};
+        const obj = { name: document.getElementById("cName").value.trim(), role: document.getElementById("cRole").value.trim(), phone: document.getElementById("cPhone").value.trim(), instagram: document.getElementById("cIg").value.trim(), order: Number(document.getElementById("cOrder").value) || 99, image: old.image || "" };
+        const file = document.getElementById("cImg").files[0]; if (file) obj.image = await compressImage(file, 360, 0.78, false);
+        if (id) obj.id = id;
+        await saveRecord("committee", obj); closeModal(); showToast("സേവ് ചെയ്തു!");
+      } catch (err) { alert("പിശക്: " + err.message); btn.disabled = false; btn.textContent = "സേവ് ചെയ്യുക"; }
+    }
+
+    function openMemberModal(id = "") {
+      const item = id ? state.members.find(x => x.id === id) || {} : {};
+      const bgs = ["","A+","A-","B+","B-","O+","O-","AB+","AB-"];
+      openModal(id ? "✏️ അംഗത്തെ എഡിറ്റ് ചെയ്യുക" : "➕ പുതിയ അംഗം / കമ്മിറ്റി മെമ്പർ", `
+        <form onsubmit="saveMemberForm(event,'${esc(id)}')">
+          <div class="form-group"><label>ഫോട്ടോ (ഐച്ഛികം)</label>${item.image ? `<div class="logo-preview-wrap"><img src="${safeUrl(item.image)}" style="border-radius:50%;object-fit:cover;" /><span style="font-size:12px;">നിലവിലുള്ള ഫോട്ടോ</span></div>` : ""}<input type="file" id="mImg" accept="image/*" /></div>
+          <div class="form-group"><label>പേര് *</label><input type="text" id="mName" value="${esc(item.name||'')}" required /></div>
+          <div class="form-group"><label>സ്ഥാനം / വിഭാഗം (ഐച്ഛികം)</label><input type="text" id="mRole" value="${esc(item.role||'')}" placeholder="ഉദാ: കമ്മിറ്റി മെമ്പർ / അംഗം" /></div>
+          <div class="form-group"><label>ഫോൺ / WhatsApp *</label><input type="tel" id="mPhone" value="${esc(item.phone||'')}" required /></div>
+          <div class="form-group"><label>Instagram ID / ലിങ്ക് (ഐച്ഛികം)</label><input type="text" id="mIg" value="${esc(item.instagram||'')}" placeholder="@username അല്ലെങ്കിൽ ലിങ്ക്" /></div>
+          <div class="form-group"><label>ബ്ലഡ് ഗ്രൂപ്പ്</label><select id="mBlood">${bgs.map(b=>`<option value="${b}" ${item.bloodGroup===b?'selected':''}>${b||'തിരഞ്ഞെടുക്കുക'}</option>`).join("")}</select></div>
+          <div class="form-group"><label>സ്ഥലം</label><input type="text" id="mPlace" value="${esc(item.place||'')}" /></div>
+          <div class="form-group"><label>ചേർന്ന വർഷം</label><input type="text" id="mYear" value="${esc(item.joinedYear||'2026')}" /></div>
+          <button type="submit" class="btn btn-primary btn-block" id="mSaveBtn">സേവ് ചെയ്യുക</button>
+        </form>
+      `);
+    }
+    async function saveMemberForm(e, id) {
+      e.preventDefault(); const btn = document.getElementById("mSaveBtn"); btn.disabled = true; btn.textContent = "സേവ് ചെയ്യുന്നു...";
+      try {
+        const old = id ? state.members.find(x => x.id === id) || {} : {};
+        const obj = { name: document.getElementById("mName").value.trim(), role: document.getElementById("mRole").value.trim(), phone: document.getElementById("mPhone").value.trim(), instagram: document.getElementById("mIg").value.trim(), bloodGroup: document.getElementById("mBlood").value, place: document.getElementById("mPlace").value.trim(), joinedYear: document.getElementById("mYear").value.trim(), image: old.image || "" };
+        const file = document.getElementById("mImg").files[0]; if (file) obj.image = await compressImage(file, 360, 0.78, false);
+        if (id) obj.id = id;
+        await saveRecord("members", obj); closeModal(); showToast("സേവ് ചെയ്തു!");
+      } catch (err) { alert("പിശക്: " + err.message); btn.disabled = false; btn.textContent = "സേവ് ചെയ്യുക"; }
+    }
+
+    function openNoticeModal(id = "") { const item = id ? state.notices.find(x => x.id === id) || {} : {}; openModal(id ? "✏️ എഡിറ്റ്" : "➕ പുതിയ അറിയിപ്പ് / പരിപാടി", `<form onsubmit="saveNoticeForm(event,'${esc(id)}')"><div class="form-group"><label>വിഭാഗം</label><select id="nType"><option value="notice" ${item.type==='notice'?'selected':''}>📢 അറിയിപ്പ്</option><option value="event" ${item.type==='event'?'selected':''}>🎉 പരിപാടി</option></select></div><div class="form-group"><label>തലക്കെട്ട് *</label><input type="text" id="nTitle" value="${esc(item.title||'')}" required /></div><div class="form-group"><label>തീയതി *</label><input type="date" id="nDate" value="${esc(item.date||new Date().toISOString().slice(0,10))}" required /></div><div class="form-group"><label>സ്ഥലം</label><input type="text" id="nVenue" value="${esc(item.venue||'')}" /></div><div class="form-group"><label>വിവരങ്ങൾ</label><textarea id="nDetails" rows="3">${esc(item.details||'')}</textarea></div><button type="submit" class="btn btn-primary btn-block">സേവ് ചെയ്യുക</button></form>`); }
+    async function saveNoticeForm(e, id) { e.preventDefault(); try { const obj = { type: document.getElementById("nType").value, title: document.getElementById("nTitle").value.trim(), date: document.getElementById("nDate").value, venue: document.getElementById("nVenue").value.trim(), details: document.getElementById("nDetails").value.trim(), createdAt: Date.now() }; if (id) obj.id = id; await saveRecord("notices", obj); closeModal(); showToast("സേവ് ചെയ്തു!"); } catch (err) { alert("പിശക്: " + err.message); } }
+
+    function openGalleryModal() {
+      const hasCloud = !!(state.settings.cloudinaryCloud && state.settings.cloudinaryPreset);
+      openModal("🖼️ ഫോട്ടോ / 🎬 വീഡിയോ ചേർക്കുക", `<form onsubmit="saveGalleryForm(event)"><div class="form-group"><label>തരം</label><select id="gMediaType" onchange="toggleGalleryInputs()"><option value="image">🖼️ ഫോട്ടോ</option><option value="video">🎬 വീഡിയോ</option></select></div><div id="gImageWrap" class="form-group"><label>ഫോട്ടോ തിരഞ്ഞെടുക്കുക *</label><input type="file" id="gFile" accept="image/*" required /></div><div id="gVideoWrap" style="display:none;"><div class="info-note">YouTube ലിങ്ക് വഴി എത്ര വലിയ വീഡിയോയും ചേർക്കാം. ${hasCloud?'Cloudinary സജ്ജമാണ്.':'ഫോണിൽ നിന്ന് 650 KB വരെയുള്ള വീഡിയോ നേരിട്ടും, വലിയ വീഡിയോകൾ Cloudinary വഴിയും അപ്‌ലോഡ് ചെയ്യാം.'}</div><div class="form-group"><label>YouTube / Video ലിങ്ക്</label><input type="url" id="gVideoUrl" placeholder="https://youtu.be/... അല്ലെങ്കിൽ .mp4" /></div><div class="form-group"><label>അല്ലെങ്കിൽ ഫോൺ ഗാലറിയിൽ നിന്ന് വീഡിയോ</label><input type="file" id="gVideoFile" accept="video/*" /></div></div><div class="form-group"><label>തലക്കെട്ട് *</label><input type="text" id="gTitle" required /></div><div class="form-group"><label>തീയതി</label><input type="date" id="gDate" value="${new Date().toISOString().slice(0,10)}" /></div><button type="submit" class="btn btn-primary btn-block" id="gSubmitBtn">അപ്‌ലോഡ് ചെയ്യുക</button></form>`);
+    }
+    function toggleGalleryInputs() { const isVid = document.getElementById("gMediaType").value === "video"; document.getElementById("gImageWrap").style.display = isVid ? "none" : "block"; document.getElementById("gVideoWrap").style.display = isVid ? "block" : "none"; document.getElementById("gFile").required = !isVid; }
+    async function saveGalleryForm(e) {
+      e.preventDefault(); const mediaType = document.getElementById("gMediaType").value, btn = document.getElementById("gSubmitBtn"); btn.disabled = true; btn.textContent = "അപ്‌ലോഡ് ചെയ്യുന്നു...";
+      try {
+        const title = document.getElementById("gTitle").value.trim(), date = document.getElementById("gDate").value;
+        if (mediaType === "image") {
+          const file = document.getElementById("gFile").files[0]; if (!file) throw new Error("ഫോട്ടോ തിരഞ്ഞെടുക്കുക");
+          await saveRecord("gallery", { mediaType: "image", title, date, image: await compressImage(file, 800, 0.72, false), createdAt: Date.now() });
+        } else {
+          let videoUrl = document.getElementById("gVideoUrl").value.trim(); const vFile = document.getElementById("gVideoFile").files[0];
+          if (!videoUrl && !vFile) throw new Error("വീഡിയോ ലിങ്ക് നൽകുകയോ ഫയൽ തിരഞ്ഞെടുക്കുകയോ ചെയ്യുക.");
+          if (vFile) {
+            if (state.settings.cloudinaryCloud && state.settings.cloudinaryPreset) videoUrl = await uploadToCloudinary(vFile, state.settings.cloudinaryCloud, state.settings.cloudinaryPreset);
+            else { if (vFile.size > 650 * 1024) throw new Error("650 KB-യിൽ കൂടുതൽ വലിപ്പമുള്ള വീഡിയോ നേരിട്ട് സേവ് ചെയ്യാനാകില്ല. YouTube ലിങ്ക് നൽകുക."); videoUrl = await fileToBase64(vFile); }
+          }
+          await saveRecord("gallery", { mediaType: "video", title, date, videoUrl, createdAt: Date.now() });
+        }
+        closeModal(); showToast("ഗാലറിയിൽ ചേർത്തു!");
+      } catch (err) { alert(err.message); btn.disabled = false; btn.textContent = "അപ്‌ലോഡ് ചെയ്യുക"; }
+    }
+    function viewGalleryItem(id) {
+      const g = state.gallery.find(x => x.id === id); if (!g) return;
+      if (g.mediaType === "video") {
+        const ytId = extractYouTubeId(g.videoUrl || "");
+        const player = ytId ? `<iframe class="video-embed" src="https://www.youtube.com/embed/${esc(ytId)}?autoplay=1" allowfullscreen allow="autoplay"></iframe>` : `<video src="${safeUrl(g.videoUrl)}" controls autoplay playsinline style="width:100%;max-height:70vh;border-radius:12px;background:#000;"></video>`;
+        openModal(esc(g.title || "വീഡിയോ"), `${player}<p style="margin-top:10px;font-size:12px;color:var(--muted);">📅 ${esc(g.date || "")}</p>`);
+      } else { openModal(esc(g.title || "ഫോട്ടോ"), `<img src="${safeUrl(g.image)}" style="width:100%;border-radius:12px;display:block;" /><p style="margin-top:10px;font-size:12px;color:var(--muted);">📅 ${esc(g.date || "")}</p>`); }
+    }
+    function viewItemPhoto(col, id) { const item = (state[col] || []).find(x => x.id === id); if (!item || !item.image) return; openModal(esc(item.title || item.name || "ഫോട്ടോ"), `<img src="${safeUrl(item.image)}" style="width:100%;border-radius:12px;display:block;" />`); }
+
+    function openUpiModal() { const s = state.settings; openModal("💳 UPI & QR എഡിറ്റ്", `<form onsubmit="saveUpiForm(event)"><div class="form-group"><label>അക്കൗണ്ട് പേര്</label><input type="text" id="uName" value="${esc(s.upiName||'')}" required /></div><div class="form-group"><label>UPI ID *</label><input type="text" id="uId" value="${esc(s.upiId||'')}" required /></div><div class="form-group"><label>പുതിയ QR കോഡ്</label><input type="file" id="uQrFile" accept="image/*" /></div><button type="submit" class="btn btn-primary btn-block" id="upiSaveBtn">സേവ് ചെയ്യുക</button></form>`); }
+    async function saveUpiForm(e) { e.preventDefault(); const btn = document.getElementById("upiSaveBtn"); btn.disabled = true; btn.textContent = "സേവ് ചെയ്യുന്നു..."; try { const updates = { upiName: document.getElementById("uName").value.trim(), upiId: document.getElementById("uId").value.trim() }; const file = document.getElementById("uQrFile").files[0]; if (file) updates.qrImage = await compressImage(file, 500, 0.8, false); await saveClubSettings(updates); closeModal(); showToast("സേവ് ചെയ്തു!"); } catch (err) { alert("പിശക്: " + err.message); btn.disabled = false; btn.textContent = "സേവ് ചെയ്യുക"; } }
+
+    function openAccountModal(id = "") { const item = id ? state.accounts.find(x => x.id === id) || {} : {}; openModal(id ? "✏️ കണക്ക് എഡിറ്റ്" : "➕ പുതിയ വരവ് / ചെലവ്", `<form onsubmit="saveAccountForm(event,'${esc(id)}')"><div class="form-group"><label>വിഭാഗം</label><select id="aType"><option value="income" ${item.type==='income'?'selected':''}>💚 വരവ്</option><option value="expense" ${item.type==='expense'?'selected':''}>❤️ ചെലവ്</option></select></div><div class="form-group"><label>വിവരണം *</label><input type="text" id="aTitle" value="${esc(item.title||'')}" required /></div><div class="form-group"><label>തുക (₹) *</label><input type="number" id="aAmount" value="${esc(item.amount||'')}" required min="1" /></div><div class="form-group"><label>തീയതി *</label><input type="date" id="aDate" value="${esc(item.date||new Date().toISOString().slice(0,10))}" required /></div><button type="submit" class="btn btn-primary btn-block">സേവ് ചെയ്യുക</button></form>`); }
+    async function saveAccountForm(e, id) { e.preventDefault(); try { const obj = { type: document.getElementById("aType").value, title: document.getElementById("aTitle").value.trim(), amount: Number(document.getElementById("aAmount").value) || 0, date: document.getElementById("aDate").value, createdAt: Date.now() }; if (id) obj.id = id; await saveRecord("accounts", obj); closeModal(); showToast("സേവ് ചെയ്തു!"); } catch (err) { alert("പിശക്: " + err.message); } }
+
+    function openSectionModal(col, id = "") { const meta = SECTION_META[col], item = id ? state[col].find(x => x.id === id) || {} : {}; openModal(id ? `✏️ ${meta.label} എഡിറ്റ്` : `➕ പുതിയ ${meta.label}`, `<form onsubmit="saveSectionForm(event,'${col}','${esc(id)}')"><div class="form-group"><label>വിഭാഗം</label><select id="secCat">${meta.cats.map(c=>`<option value="${c}" ${item.category===c?'selected':''}>${c}</option>`).join("")}</select></div><div class="form-group"><label>തലക്കെട്ട് *</label><input type="text" id="secTitle" value="${esc(item.title||'')}" required /></div><div class="form-group"><label>തീയതി</label><input type="date" id="secDate" value="${esc(item.date||new Date().toISOString().slice(0,10))}" /></div><div class="form-group"><label>സ്ഥലം / വേദി</label><input type="text" id="secVenue" value="${esc(item.venue||'')}" /></div><div class="form-group"><label>${meta.highlightLabel}</label><input type="text" id="secHighlight" value="${esc(item.highlight||'')}" /></div><div class="form-group"><label>വിവരങ്ങൾ</label><textarea id="secDetails" rows="3">${esc(item.details||'')}</textarea></div><div class="form-group"><label>ഫോട്ടോ</label><input type="file" id="secImg" accept="image/*" /></div><button type="submit" class="btn btn-primary btn-block" id="secSaveBtn">സേവ് ചെയ്യുക</button></form>`); }
+    async function saveSectionForm(e, col, id) { e.preventDefault(); const btn = document.getElementById("secSaveBtn"); btn.disabled = true; btn.textContent = "സേവ് ചെയ്യുന്നു..."; try { const old = id ? state[col].find(x => x.id === id) || {} : {}; const obj = { category: document.getElementById("secCat").value, title: document.getElementById("secTitle").value.trim(), date: document.getElementById("secDate").value, venue: document.getElementById("secVenue").value.trim(), highlight: document.getElementById("secHighlight").value.trim(), details: document.getElementById("secDetails").value.trim(), image: old.image || "", createdAt: old.createdAt || Date.now() }; const file = document.getElementById("secImg").files[0]; if (file) obj.image = await compressImage(file, 750, 0.72, false); if (id) obj.id = id; await saveRecord(col, obj); closeModal(); showToast("സേവ് ചെയ്തു!"); } catch (err) { alert("പിശക്: " + err.message); btn.disabled = false; btn.textContent = "സേവ് ചെയ്യുക"; } }
+
+    function openSponsorsModal(id = "") { const item = id ? state.sponsors.find(x => x.id === id) || {} : {}; const tiers = ["Main Sponsor","Co-Sponsor","Gold Sponsor","Silver Sponsor","Supporter"]; openModal(id ? "✏️ സ്പോൺസർ എഡിറ്റ്" : "➕ പുതിയ സ്പോൺസർ", `<form onsubmit="saveSponsorsForm(event,'${esc(id)}')"><div class="form-group"><label>പേര് / സ്ഥാപനം *</label><input type="text" id="spName" value="${esc(item.name||'')}" required /></div><div class="form-group"><label>വിഭാഗം</label><select id="spTier">${tiers.map(t=>`<option value="${t}" ${item.tier===t?'selected':''}>${t}</option>`).join("")}</select></div><div class="form-group"><label>ഫോൺ</label><input type="tel" id="spPhone" value="${esc(item.phone||'')}" /></div><div class="form-group"><label>ലിങ്ക്</label><input type="url" id="spLink" value="${esc(item.link||'')}" placeholder="https://..." /></div><div class="form-group"><label>വിവരണം</label><textarea id="spDetails" rows="2">${esc(item.details||'')}</textarea></div><div class="form-group"><label>ലോഗോ / ഫോട്ടോ</label><input type="file" id="spImg" accept="image/*" /></div><div class="form-group"><label>ക്രമം</label><input type="number" id="spOrder" value="${esc(item.order||1)}" /></div><button type="submit" class="btn btn-primary btn-block" id="spSaveBtn">സേവ് ചെയ്യുക</button></form>`); }
+    async function saveSponsorsForm(e, id) { e.preventDefault(); const btn = document.getElementById("spSaveBtn"); btn.disabled = true; btn.textContent = "സേവ് ചെയ്യുന്നു..."; try { const old = id ? state.sponsors.find(x => x.id === id) || {} : {}; const obj = { name: document.getElementById("spName").value.trim(), tier: document.getElementById("spTier").value, phone: document.getElementById("spPhone").value.trim(), link: document.getElementById("spLink").value.trim(), details: document.getElementById("spDetails").value.trim(), order: Number(document.getElementById("spOrder").value) || 99, image: old.image || "" }; const file = document.getElementById("spImg").files[0]; if (file) obj.image = await compressImage(file, 400, 0.78, false); if (id) obj.id = id; await saveRecord("sponsors", obj); closeModal(); showToast("സേവ് ചെയ്തു!"); } catch (err) { alert("പിശക്: " + err.message); btn.disabled = false; btn.textContent = "സേവ് ചെയ്യുക"; } }
+
+    // ==================== Navigation & Helpers ====================
+    function openDrawer() { document.getElementById("drawerBackdrop").classList.add("open"); document.getElementById("sideDrawer").classList.add("open"); }
+    function closeDrawer() { document.getElementById("drawerBackdrop").classList.remove("open"); document.getElementById("sideDrawer").classList.remove("open"); }
+    function switchTab(tab) {
+      closeDrawer();
+      currentTab = tab;
+      document.body.classList.toggle("balavedi-theme", tab === "balavedi");
+      const curTheme = getCurrentTheme();
+      document.getElementById("metaThemeColor").setAttribute("content", tab === "balavedi" ? "#ec4899" : (curTheme.navy || "#0a2540"));
+      document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+      const t = document.getElementById("sec-" + tab); if (t) t.classList.add("active");
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+      document.querySelectorAll(".drawer-item[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    function setNoticeFilter(type, btn) { noticeFilter = type; btn.parentElement.querySelectorAll(".pill-tab").forEach(b => b.classList.remove("active")); btn.classList.add("active"); renderNotices(); }
+    function setGalleryFilter(type, btn) { galleryFilter = type; btn.parentElement.querySelectorAll(".pill-tab").forEach(b => b.classList.remove("active")); btn.classList.add("active"); renderGallery(); }
+    function openModal(title, html, locked = false) { modalLocked = locked; document.getElementById("modalTitle").innerHTML = title; document.getElementById("modalBody").innerHTML = html; document.getElementById("modalCloseBtn").style.display = locked ? "none" : "inline-block"; document.getElementById("modalBackdrop").classList.add("open"); }
+    function closeModal() { modalLocked = false; document.getElementById("modalBackdrop").classList.remove("open"); }
+    function showToast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.style.display = "block"; setTimeout(() => { t.style.display = "none"; }, 2600); }
+    function copyUpi() { const u = state.settings.upiId || ""; if (!u) return; navigator.clipboard?.writeText(u); showToast("UPI ID കോപ്പി ചെയ്തു: " + u); }
+    function extractYouTubeId(url) { const m = String(url).match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/); return m ? m[1] : ""; }
+    function waNum(p) { const d = String(p).replace(/\D/g, ""); return d.length === 10 ? "91" + d : d; }
+    function esc(str) { return String(str ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
+    function safeUrl(url) { const s = String(url || "").trim(); return /^(https?:|data:image\/|data:video\/|[A-Za-z0-9._/-]+\.(jpg|jpeg|png|webp|gif|mp4))/i.test(s) ? s : ""; }
+    function fileToBase64(file) { return new Promise((res, rej) => { const r = new FileReader(); r.onerror = rej; r.onload = () => res(r.result); r.readAsDataURL(file); }); }
+    async function uploadToCloudinary(file, cloudName, preset) {
+      const fd = new FormData(); fd.append("file", file); fd.append("upload_preset", preset);
+      const res = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/video/upload`, { method: "POST", body: fd });
+      const data = await res.json(); if (!res.ok || !data.secure_url) throw new Error(data.error?.message || "Cloudinary upload failed");
+      return data.secure_url;
+    }
+    function compressImage(file, maxW = 800, quality = 0.72, asPng = false) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader(); reader.onerror = reject;
+        reader.onload = ev => {
+          const img = new Image(); img.onerror = reject;
+          img.onload = () => {
+            let w = img.width, h = img.height; if (w > maxW) { h = Math.round((h * maxW) / w); w = maxW; }
+            const c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d").drawImage(img, 0, 0, w, h);
+            resolve(asPng ? c.toDataURL("image/png") : c.toDataURL("image/jpeg", quality));
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+    initApp();
+  </script>
+</body>
+</html>
+```
