@@ -240,6 +240,13 @@
     .video-embed { width: 100%; aspect-ratio: 16/9; border: none; border-radius: 12px; background: #000; display: block; }
     .update-banner { background: linear-gradient(135deg, var(--primary), var(--navy)); color: #fff; border-radius: 12px; padding: 12px; margin-bottom: 14px; display: none; align-items: center; justify-content: space-between; gap: 10px; box-shadow: var(--shadow); }
     .update-banner.show { display: flex; }
+    .notif-dot { position: absolute; top: 4px; right: 4px; width: 9px; height: 9px; border-radius: 999px; background: #ef4444; border: 1.5px solid #fff; display: none; }
+    .icon-btn { position: relative; }
+    .live-notif-bar { display: none; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 13px; border-radius: 12px; margin-bottom: 12px; background: linear-gradient(135deg, #0ea5e9, #1d4ed8); color: #fff; box-shadow: var(--shadow); cursor: pointer; }
+    .live-notif-bar.show { display: flex; animation: fadeIn 0.25s ease; }
+    .audio-thumb-box { width: 100%; height: 100%; background: linear-gradient(135deg, #0f172a 0%, #312e81 55%, #0ea5e9 100%); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: #fff; padding: 10px; text-align: center; }
+    .audio-thumb-ico { font-size: 34px; line-height: 1; }
+    .audio-inline-player { width: 100%; height: 34px; margin-top: 6px; border-radius: 8px; }
     .toast { position: fixed; bottom: 85px; left: 50%; transform: translateX(-50%); background: var(--navy); color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 13px; z-index: 200; display: none; box-shadow: 0 4px 14px rgba(0,0,0,0.28); max-width: 90vw; text-align: center; }
     .empty-state { text-align: center; padding: 26px 10px; color: var(--muted); font-size: 13px; }
 
@@ -339,7 +346,8 @@
       <div class="drawer-label">ക്ലബ്ബ് വിവരങ്ങൾ</div>
       <button class="drawer-item" data-tab="members" onclick="switchTab('members')"><span class="drawer-ico">👥</span> അംഗങ്ങളുടെ ഡയറക്ടറി</button>
       <button class="drawer-item" data-tab="notices" onclick="switchTab('notices')"><span class="drawer-ico">📢</span> അറിയിപ്പുകൾ & പരിപാടികൾ</button>
-      <button class="drawer-item" data-tab="gallery" onclick="switchTab('gallery')"><span class="drawer-ico">🎬</span> ഫോട്ടോ & വീഡിയോ ഗാലറി</button>
+      <button class="drawer-item" data-tab="gallery" onclick="switchTab('gallery')"><span class="drawer-ico">🎬</span> ഫോട്ടോ, വീഡിയോ & ഓഡിയോ ഗാലറി</button>
+      <button class="drawer-item" onclick="closeDrawer(); openNotificationCenter()"><span class="drawer-ico">🔔</span> നോട്ടിഫിക്കേഷനുകൾ (Alerts) <span id="drawerNotifBadge" style="margin-left:auto;font-size:11px;font-weight:700;color:#ef4444;"></span></button>
       <button class="drawer-item" data-tab="accounts" onclick="switchTab('accounts')"><span class="drawer-ico">💰</span> വരവ് - ചെലവ് കണക്ക്</button>
       <div class="drawer-label">സെറ്റിംഗ്സ് & അപ്‌ഡേറ്റ്</div>
       <button class="drawer-item" onclick="closeDrawer(); toggleDarkLight()"><span class="drawer-ico" id="drawerDarkIco">🌙</span> <span id="drawerDarkLabel">ഡാർക്ക് മോഡ് (Dark Mode)</span></button>
@@ -362,6 +370,7 @@
       </div>
     </div>
     <div class="header-actions">
+      <button class="icon-btn" id="notifBellBtn" onclick="openNotificationCenter()" title="നോട്ടിഫിക്കേഷനുകൾ">🔔<span class="notif-dot" id="notifDot"></span></button>
       <button class="icon-btn" id="themeToggleBtn" onclick="toggleDarkLight()" title="Dark / Light മോഡ്">🌙</button>
       <button class="icon-btn" onclick="openThemeModal()" title="നിറം മാറ്റുക">🎨</button>
       <button class="admin-pill" id="adminToggleBtn" onclick="handleAdminClick()">🔒 Admin</button>
@@ -372,9 +381,16 @@
     <div class="update-banner" id="updateBanner">
       <div style="min-width:0;">
         <div style="font-weight:700;font-size:13.5px;">🚀 പുതിയ ആപ്പ് അപ്‌ഡേറ്റ് ലഭ്യമാണ്!</div>
-        <div id="updateBannerSub" style="font-size:11.5px;opacity:0.9;">പുതിയ വേർഷൻ ഡൗൺലോഡ് ചെയ്യാം</div>
+        <div id="updateBannerSub" style="font-size:11.5px;opacity:0.95;">ഡൗൺലോഡ് ചെയ്ത ശേഷം പഴയ വേർഷൻ Uninstall ചെയ്ത് പുതിയത് ഇൻസ്റ്റാൾ ചെയ്യുക</div>
       </div>
       <button class="btn btn-sm" style="background:#fff;color:var(--navy);flex-shrink:0;" onclick="showUpdateModal()">അപ്‌ഡേറ്റ്</button>
+    </div>
+    <div class="live-notif-bar" id="liveNotifBar" onclick="openNotificationCenter()">
+      <div style="min-width:0;">
+        <div id="liveNotifTitle" style="font-weight:700;font-size:13px;">🔔 പുതിയ അറിയിപ്പ്</div>
+        <div id="liveNotifBody" style="font-size:11.5px;opacity:0.95;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+      </div>
+      <span class="btn btn-sm" style="background:rgba(255,255,255,0.22);color:#fff;flex-shrink:0;">കാണുക</span>
     </div>
 
     <!-- ഹോം സെക്ഷൻ -->
@@ -655,8 +671,8 @@
 
     <section id="sec-gallery" class="section">
       <div class="card">
-        <div class="card-header"><div class="card-title">🖼️ ഫോട്ടോ & വീഡിയോ ഗാലറി</div><button class="btn btn-primary btn-sm admin-only" onclick="openGalleryModal()">+ ഫോട്ടോ / വീഡിയോ</button></div>
-        <div class="pill-tabs"><button class="pill-tab active" onclick="setGalleryFilter('all', this)">എല്ലാം</button><button class="pill-tab" onclick="setGalleryFilter('image', this)">🖼️ ഫോട്ടോകൾ</button><button class="pill-tab" onclick="setGalleryFilter('video', this)">🎬 വീഡിയോകൾ</button></div>
+        <div class="card-header"><div class="card-title">🖼️ ഫോട്ടോ, വീഡിയോ & ഓഡിയോ ഗാലറി</div><button class="btn btn-primary btn-sm admin-only" onclick="openGalleryModal()">+ ഫോട്ടോ / വീഡിയോ / ഓഡിയോ</button></div>
+        <div class="pill-tabs"><button class="pill-tab active" onclick="setGalleryFilter('all', this)">എല്ലാം</button><button class="pill-tab" onclick="setGalleryFilter('image', this)">🖼️ ഫോട്ടോകൾ</button><button class="pill-tab" onclick="setGalleryFilter('video', this)">🎬 വീഡിയോകൾ</button><button class="pill-tab" onclick="setGalleryFilter('audio', this)">🎵 ഓഡിയോകൾ</button></div>
         <div id="galleryGrid" class="gallery-grid"></div>
       </div>
     </section>
@@ -823,7 +839,96 @@
       wings: loadLS("jhk_wings", []), helplines: loadLS("jhk_helplines", []), tournaments: loadLS("jhk_tournaments", [])
     };
 
+    let notifInbox = (() => { try { return JSON.parse(localStorage.getItem("jhk_notif_inbox") || "[]"); } catch { return []; } })();
+    let notifUnread = Number(localStorage.getItem("jhk_notif_unread") || "0");
+    const colInitialLoaded = {}, colKnownIds = {};
+
+    function saveNotifState() {
+      try {
+        localStorage.setItem("jhk_notif_inbox", JSON.stringify(notifInbox.slice(0, 30)));
+        localStorage.setItem("jhk_notif_unread", String(notifUnread));
+      } catch {}
+      updateNotifBadgeUI();
+    }
+
+    function updateNotifBadgeUI() {
+      const dot = document.getElementById("notifDot");
+      const dr = document.getElementById("drawerNotifBadge");
+      if (dot) dot.style.display = notifUnread > 0 ? "block" : "none";
+      if (dr) dr.textContent = notifUnread > 0 ? `${notifUnread} പുതിയത്` : "";
+    }
+
+    function playNotifChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = "sine"; osc.frequency.setValueAtTime(880, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(1174, ctx.currentTime + 0.12);
+        gain.gain.setValueAtTime(0.06, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(); osc.stop(ctx.currentTime + 0.26);
+      } catch {}
+    }
+
+    function pushAppNotification(kind, title, body, tab = "home") {
+      const item = { id: "ntf-" + Date.now() + "-" + Math.random().toString(36).slice(2,6), kind, title, body, tab, time: new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }), date: new Date().toISOString().slice(0,10) };
+      notifInbox = [item, ...notifInbox].slice(0, 30);
+      notifUnread += 1;
+      saveNotifState();
+      const bar = document.getElementById("liveNotifBar");
+      if (bar) {
+        document.getElementById("liveNotifTitle").textContent = title;
+        document.getElementById("liveNotifBody").textContent = body || "കാണുന്നതിനായി ഇവിടെ ക്ലിക്ക് ചെയ്യുക";
+        bar.onclick = () => { bar.classList.remove("show"); notifUnread = 0; saveNotifState(); switchTab(tab); };
+        bar.classList.add("show");
+        setTimeout(() => bar.classList.remove("show"), 7500);
+      }
+      showToast(`${title}: ${body || ""}`.slice(0, 80));
+      playNotifChime();
+      if ("Notification" in window && Notification.permission === "granted") {
+        const opts = { body: body || title, icon: state.settings.logoImage || DEFAULT_LOGO, badge: state.settings.logoImage || DEFAULT_LOGO };
+        if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+          navigator.serviceWorker.ready.then(reg => {
+            if (reg && reg.showNotification) reg.showNotification(title, opts);
+            else new Notification(title, opts);
+          }).catch(() => { try { new Notification(title, opts); } catch {} });
+        } else {
+          try { new Notification(title, opts); } catch {}
+        }
+      }
+    }
+
+    async function requestNotifPermission() {
+      if (!("Notification" in window)) { showToast("ഈ ബ്രൗസറിൽ സിസ്റ്റം നോട്ടിഫിക്കേഷൻ സപ്പോർട്ടില്ല; ആപ്പിനകത്ത് അലേർട്ട് ലഭിക്കും."); return; }
+      try {
+        const perm = await Notification.requestPermission();
+        if (perm === "granted") {
+          showToast("✅ നോട്ടിഫിക്കേഷനുകൾ ഓൺ ചെയ്തു!");
+          try { new Notification("🔔 ജനഹൃദയ നോട്ടിഫിക്കേഷൻ സജ്ജമായി", { body: "പുതിയ ഫോട്ടോ, വീഡിയോ, ഓഡിയോ, അറിയിപ്പുകൾ ഉടൻ ലഭിക്കും.", icon: state.settings.logoImage || DEFAULT_LOGO }); } catch {}
+        } else {
+          showToast("നോട്ടിഫിക്കേഷൻ അനുവാദം നൽകിയിട്ടില്ല.");
+        }
+      } catch { showToast("നോട്ടിഫിക്കേഷൻ സെറ്റ് ചെയ്യാനായില്ല."); }
+      openNotificationCenter();
+    }
+
+    function openNotificationCenter() {
+      notifUnread = 0; saveNotifState();
+      const perm = ("Notification" in window) ? Notification.permission : "unsupported";
+      const permHtml = perm === "granted"
+        ? `<div class="info-note" style="background:#dcfce7;color:#166534;">✅ സിസ്റ്റം നോട്ടിഫിക്കേഷൻ ഓൺ ആണ് (ഫോട്ടോ, വീഡിയോ, ഓഡിയോ, അറിയിപ്പുകൾ, APK അപ്‌ഡേറ്റ്).</div>`
+        : `<div class="info-note" style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><span>🔔 പുതിയ ഫോട്ടോ, വീഡിയോ, ഓഡിയോ, അറിയിപ്പുകൾക്കായി നോട്ടിഫിക്കേഷൻ ഓൺ ചെയ്യുക:</span><button class="btn btn-primary btn-sm" onclick="requestNotifPermission()">ഓൺ ചെയ്യുക</button></div>`;
+      const listHtml = notifInbox.length
+        ? notifInbox.map(n => `<div class="item-card" style="cursor:pointer;" onclick="closeModal(); switchTab('${esc(n.tab || 'home')}')"><div class="item-top"><div><div class="item-name">${esc(n.title)}</div><div class="item-sub">📅 ${esc(n.date || "")} • 🕒 ${esc(n.time || "")}</div></div><span class="badge badge-navy">${esc(n.kind || "അലേർട്ട്")}</span></div>${n.body ? `<p style="font-size:12.5px;color:var(--text-soft);margin-top:6px;">${esc(n.body)}</p>` : ""}</div>`).join("")
+        : `<div class="empty-state">ഇതുവരെ പുതിയ നോട്ടിഫിക്കേഷനുകൾ ഒന്നും വന്നിട്ടില്ല.<br/>ഫോട്ടോ, വീഡിയോ, ഓഡിയോ, അറിയിപ്പുകൾ വരുമ്പോൾ ഇവിടെ കാണാം.</div>`;
+      openModal("🔔 നോട്ടിഫിക്കേഷനുകൾ", `${permHtml}<div style="max-height:55vh;overflow-y:auto;">${listHtml}</div>${notifInbox.length ? `<button class="btn btn-outline btn-sm btn-block" style="margin-top:10px;" onclick="notifInbox=[];saveNotifState();closeModal();showToast('നോട്ടിഫിക്കേഷനുകൾ ക്ലിയർ ചെയ്തു');">🗑️ എല്ലാം മായ്ക്കുക</button>` : ""}`);
+    }
+
     function initApp() {
+      updateNotifBadgeUI();
       loadInitialTheme();
       document.getElementById("drawerVerTag").textContent = APP_VERSION_CODE ? `v${APP_VERSION_NAME}` : "Web";
       firebase.initializeApp(FIREBASE_CONFIG);
@@ -856,21 +961,60 @@
           evaluateUpdate(false);
         }
       });
+      const lastSeenMap = (() => { try { return JSON.parse(localStorage.getItem("jhk_seen_col_ts") || "{}"); } catch { return {}; } })();
       ["committee","members","notices","gallery","accounts","sports","arts","charity","sponsors","balavedi","balavediQuiz","books","customQuotes","socialPosts","wings","helplines","tournaments"].forEach(col => {
         db.collection(col).onSnapshot(snap => {
-          state[col] = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-          if (["wings","helplines","tournaments"].includes(col)) saveLS("jhk_" + col, state[col]);
+          const rows = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          state[col] = rows;
+          if (["wings","helplines","tournaments"].includes(col)) saveLS("jhk_" + col, rows);
+          if (["notices","gallery","socialPosts"].includes(col)) {
+            if (!colInitialLoaded[col]) {
+              colInitialLoaded[col] = true;
+              colKnownIds[col] = new Set(rows.map(r => r.id));
+              const prevSeen = Number(lastSeenMap[col] || 0);
+              const maxCreated = rows.reduce((mx, r) => Math.max(mx, Number(r.createdAt) || 0), 0);
+              if (prevSeen > 0) {
+                const unseen = rows.filter(r => (Number(r.createdAt) || 0) > prevSeen);
+                unseen.slice(0, 2).forEach(r => notifyColItem(col, r));
+              }
+              lastSeenMap[col] = Math.max(prevSeen, maxCreated || Date.now());
+              try { localStorage.setItem("jhk_seen_col_ts", JSON.stringify(lastSeenMap)); } catch {}
+            } else {
+              const known = colKnownIds[col] || new Set();
+              rows.forEach(r => {
+                if (!known.has(r.id)) {
+                  known.add(r.id);
+                  notifyColItem(col, r);
+                  lastSeenMap[col] = Math.max(Number(lastSeenMap[col] || 0), Number(r.createdAt) || Date.now());
+                }
+              });
+              colKnownIds[col] = known;
+              try { localStorage.setItem("jhk_seen_col_ts", JSON.stringify(lastSeenMap)); } catch {}
+            }
+          }
           renderAll();
         });
       });
     }
 
-    function sendBrowserUpdateNotification(s) {
-      const msg = `വേർഷൻ ${s.updateVersionName || s.updateVersionCode}: നേരിട്ട് Update ചെയ്യുക; അപ്‌ഡേറ്റ് ആയില്ലെങ്കിൽ പഴയ APK ഡിലീറ്റ് ചെയ്ത് പുതിയത് ഇൻസ്റ്റാൾ ചെയ്യുക.`;
-      if ("Notification" in window && Notification.permission === "granted") {
-        try { new Notification("🚀 ജനഹൃദയ ആപ്പ് അപ്‌ഡേറ്റ്!", { body: msg }); } catch {}
+    function notifyColItem(col, item) {
+      if (!item) return;
+      if (col === "notices") {
+        const isEv = item.type === "event";
+        pushAppNotification(isEv ? "പരിപാടി" : "അറിയിപ്പ്", isEv ? "🎉 പുതിയ പരിപാടി!" : "📢 പുതിയ അറിയിപ്പ്!", `${item.title || ""}${item.venue ? " • " + item.venue : ""}`, "notices");
+      } else if (col === "gallery") {
+        const mt = item.mediaType || "image";
+        if (mt === "video") pushAppNotification("വീഡിയോ", "🎬 പുതിയ വീഡിയോ ചേർത്തു!", item.title || "ഗാലറിയിൽ പുതിയ വീഡിയോ", "gallery");
+        else if (mt === "audio") pushAppNotification("ഓഡിയോ", "🎵 പുതിയ ഓഡിയോ ചേർത്തു!", item.title || "ഗാലറിയിൽ പുതിയ ഓഡിയോ", "gallery");
+        else pushAppNotification("ഫോട്ടോ", "🖼️ പുതിയ ഫോട്ടോ ചേർത്തു!", item.title || "ഗാലറിയിൽ പുതിയ ഫോട്ടോ", "gallery");
+      } else if (col === "socialPosts") {
+        pushAppNotification("സോഷ്യൽ", "📸 പുതിയ സോഷ്യൽ പോസ്റ്റ്!", (item.caption || "").slice(0, 70), "social");
       }
-      showToast("🚀 പുതിയ ആപ്പ് അപ്‌ഡേറ്റ് വന്നിട്ടുണ്ട്!");
+    }
+
+    function sendBrowserUpdateNotification(s) {
+      const msg = `വേർഷൻ ${s.updateVersionName || s.updateVersionCode}: പുതിയ അപ്‌ഡേറ്റ് ഡൗൺലോഡ് ചെയ്ത ശേഷം, പഴയ വേർഷൻ Uninstall ചെയ്തിട്ട് പുതിയത് ഇൻസ്റ്റാൾ ചെയ്യുക.`;
+      pushAppNotification("APK അപ്‌ഡേറ്റ്", "🚀 ജനഹൃദയ APK അപ്‌ഡേറ്റ്!", msg, "home");
     }
 
     async function checkAppUpdate(manual = false) {
@@ -927,10 +1071,14 @@
       openModal("🚀 APK അപ്‌ഡേറ്റ് & സുരക്ഷാ പരിശോധന", `
         <div class="info-note"><div><strong>ഇപ്പോഴത്തെ വേർഷൻ:</strong> v${esc(APP_VERSION_NAME)} (Build #${APP_VERSION_CODE})</div><div style="margin-top:4px;color:var(--primary-text);"><strong>പുതിയ വേർഷൻ:</strong> v${esc(u.name)} (Build #${u.code})</div></div>
         <div style="font-size:13px;color:var(--text-soft);margin-bottom:12px;white-space:pre-line;"><strong>മാറ്റങ്ങൾ:</strong>\n${esc(u.notes)}</div>
-        <div class="info-note" style="background:#fef3c7;color:#78350f;border:1px solid #fde68a;">
-          <strong>⚠️ APK അപ്‌ഡേറ്റ് നിർദ്ദേശം:</strong><br/>
-          1) <strong>Direct Update:</strong> താഴെയുള്ള ബട്ടൺ വഴി നേരിട്ട് Update നൽകുക.<br/>
-          2) <strong>പഴയ APK ഡിലീറ്റ് ചെയ്ത് ഇൻസ്റ്റാൾ ചെയ്യുക:</strong> ${u.requiresUninstall ? "ഈ വേർഷനിൽ പ്രധാന സുരക്ഷാ മാറ്റങ്ങളുള്ളതിനാൽ പഴയ APK ഫോണിൽ നിന്ന് Uninstall (ഡിലീറ്റ്) ചെയ്ത ശേഷം പുതിയത് ഇൻസ്റ്റാൾ ചെയ്യുക." : "'App not installed' എന്ന് കാണിക്കുകയോ പഴയതിൽ അപ്‌ഡേറ്റ് ആകാതെ വരികയോ ചെയ്താൽ പഴയ APK Uninstall (ഡിലീറ്റ്) ചെയ്ത ശേഷം പുതിയത് ഇൻസ്റ്റാൾ ചെയ്യുക."}
+        <div class="info-note" style="background:#fef3c7;color:#78350f;border:1.5px solid #f59e0b;">
+          <strong>⚠️ പ്രധാന അപ്‌ഡേറ്റ് നിർദ്ദേശം:</strong><br/>
+          <strong>പുതിയ അപ്‌ഡേറ്റ് ഡൗൺലോഡ് ചെയ്ത ശേഷം, പഴയ വേർഷൻ ഫോണിൽ നിന്ന് Uninstall (ഡിലീറ്റ്) ചെയ്തിട്ട് പുതിയത് ഇൻസ്റ്റാൾ ചെയ്യുക.</strong><br/>
+          <div style="margin-top:6px;font-size:12px;">
+            • ഘട്ടം 1: താഴെയുള്ള ബട്ടൺ വഴി പുതിയ APK ഡൗൺലോഡ് ചെയ്യുക.<br/>
+            • ഘട്ടം 2: ഫോണിലുള്ള പഴയ ആപ്പ് <strong>Uninstall</strong> ചെയ്യുക.<br/>
+            • ഘട്ടം 3: ഡൗൺലോഡ് ചെയ്ത പുതിയ APK ഫയൽ <strong>Install</strong> ചെയ്യുക.
+          </div>
         </div>
         ${u.sha256 ? `<div class="info-note">🔒 <strong>APK SHA-256 Checksum:</strong><br/><code style="font-size:11px;word-break:break-all;">${esc(u.sha256)}</code></div>` : ""}
         <a href="${safeUrl(secureUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-block">⬇️ പുതിയ APK (v${esc(u.name)}) ഡൗൺലോഡ്</a>
@@ -1659,14 +1807,21 @@
     function renderGallery() {
       const list = [...state.gallery].filter(g => galleryFilter === "all" || (g.mediaType || "image") === galleryFilter).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
       const el = document.getElementById("galleryGrid");
-      if (!list.length) { el.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">ഫോട്ടോകളോ വീഡിയോകളോ ചേർത്തിട്ടില്ല</div>`; return; }
+      if (!list.length) { el.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">ഫോട്ടോകളോ വീഡിയോകളോ ഓഡിയോകളോ ചേർത്തിട്ടില്ല</div>`; return; }
       el.innerHTML = list.map(g => {
-        const isVideo = g.mediaType === "video", ytId = isVideo ? extractYouTubeId(g.videoUrl || "") : "";
-        const mediaHtml = isVideo
-          ? (ytId ? `<img src="https://img.youtube.com/vi/${esc(ytId)}/hqdefault.jpg" alt="${esc(g.title)}" /><div class="play-overlay">▶</div><span class="media-type-tag">🎬 YouTube</span>`
-                  : `<video src="${safeUrl(g.videoUrl)}" muted playsinline preload="metadata"></video><div class="play-overlay">▶</div><span class="media-type-tag">🎬 വീഡിയോ</span>`)
-          : `<img src="${safeUrl(g.image)}" alt="${esc(g.title)}" />`;
-        return `<div class="gallery-item"><div class="gallery-media-wrap" onclick="viewGalleryItem('${esc(g.id)}')">${mediaHtml}</div><button class="gallery-del admin-only" onclick="removeRecord('gallery','${esc(g.id)}')">🗑️</button><div class="gallery-caption"><div style="font-weight:600;color:var(--heading);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(g.title || (isVideo ? "വീഡിയോ" : "ഫോട്ടോ"))}</div><div style="font-size:10.5px;color:var(--muted);">${esc(g.date || "")}</div></div></div>`;
+        const mt = g.mediaType || "image";
+        const isVideo = mt === "video", isAudio = mt === "audio";
+        const ytId = isVideo ? extractYouTubeId(g.videoUrl || "") : "";
+        const mediaHtml = isAudio
+          ? `<div class="audio-thumb-box"><div class="audio-thumb-ico">🎵</div><div style="font-size:11px;font-weight:700;opacity:0.95;">ഓഡിയോ കേൾക്കാൻ ടാപ്പ് ചെയ്യുക</div><span class="media-type-tag">🎵 ഓഡിയോ</span></div>`
+          : isVideo
+            ? (ytId ? `<img src="https://img.youtube.com/vi/${esc(ytId)}/hqdefault.jpg" alt="${esc(g.title)}" /><div class="play-overlay">▶</div><span class="media-type-tag">🎬 YouTube</span>`
+                    : `<video src="${safeUrl(g.videoUrl)}" muted playsinline preload="metadata"></video><div class="play-overlay">▶</div><span class="media-type-tag">🎬 വീഡിയോ</span>`)
+            : `<img src="${safeUrl(g.image)}" alt="${esc(g.title)}" />`;
+        const audioInline = isAudio && safeUrl(g.audioUrl || g.videoUrl)
+          ? `<audio class="audio-inline-player" controls preload="none" src="${safeUrl(g.audioUrl || g.videoUrl)}"></audio>`
+          : "";
+        return `<div class="gallery-item"><div class="gallery-media-wrap" onclick="viewGalleryItem('${esc(g.id)}')">${mediaHtml}</div><button class="gallery-del admin-only" onclick="removeRecord('gallery','${esc(g.id)}')">🗑️</button><div class="gallery-caption"><div style="font-weight:600;color:var(--heading);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(g.title || (isAudio ? "ഓഡിയോ" : isVideo ? "വീഡിയോ" : "ഫോട്ടോ"))}</div><div style="font-size:10.5px;color:var(--muted);">${esc(g.date || "")}</div>${audioInline}</div></div>`;
       }).join("");
     }
     function calcBalance() {
@@ -1921,9 +2076,15 @@
 
     function openGalleryModal() {
       const hasCloud = !!(state.settings.cloudinaryCloud && state.settings.cloudinaryPreset);
-      openModal("🖼️ ഫോട്ടോ / 🎬 വീഡിയോ ചേർക്കുക", `<form onsubmit="saveGalleryForm(event)"><div class="form-group"><label>തരം</label><select id="gMediaType" onchange="toggleGalleryInputs()"><option value="image">🖼️ ഫോട്ടോ</option><option value="video">🎬 വീഡിയോ</option></select></div><div id="gImageWrap" class="form-group"><label>ഫോട്ടോ തിരഞ്ഞെടുക്കുക *</label><input type="file" id="gFile" accept="image/*" required /></div><div id="gVideoWrap" style="display:none;"><div class="info-note">YouTube ലിങ്ക് വഴി എത്ര വലിയ വീഡിയോയും ചേർക്കാം. ${hasCloud?'Cloudinary സജ്ജമാണ്.':'ഫോണിൽ നിന്ന് 650 KB വരെയുള്ള വീഡിയോ നേരിട്ടും, വലിയ വീഡിയോകൾ Cloudinary വഴിയും അപ്‌ലോഡ് ചെയ്യാം.'}</div><div class="form-group"><label>YouTube / Video ലിങ്ക്</label><input type="url" id="gVideoUrl" placeholder="https://youtu.be/... അല്ലെങ്കിൽ .mp4" /></div><div class="form-group"><label>അല്ലെങ്കിൽ ഫോൺ ഗാലറിയിൽ നിന്ന് വീഡിയോ</label><input type="file" id="gVideoFile" accept="video/*" /></div></div><div class="form-group"><label>തലക്കെട്ട് *</label><input type="text" id="gTitle" required /></div><div class="form-group"><label>തീയതി</label><input type="date" id="gDate" value="${new Date().toISOString().slice(0,10)}" /></div><div class="form-group"><label>Instagram ലിങ്ക് (വേണമെങ്കിൽ മാത്രം)</label><input type="url" id="gIgUrl" placeholder="നിർബന്ധമില്ല" /></div><div class="form-group"><label>Facebook ലിങ്ക് (വേണമെങ്കിൽ മാത്രം)</label><input type="url" id="gFbUrl" placeholder="നിർബന്ധമില്ല" /></div><button type="submit" class="btn btn-primary btn-block" id="gSubmitBtn">അപ്‌ലോഡ് ചെയ്യുക</button></form>`);
+      openModal("🖼️ ഫോട്ടോ / 🎬 വീഡിയോ / 🎵 ഓഡിയോ", `<form onsubmit="saveGalleryForm(event)"><div class="form-group"><label>തരം</label><select id="gMediaType" onchange="toggleGalleryInputs()"><option value="image">🖼️ ഫോട്ടോ</option><option value="video">🎬 വീഡിയോ</option><option value="audio">🎵 ഓഡിയോ</option></select></div><div id="gImageWrap" class="form-group"><label>ഫോട്ടോ തിരഞ്ഞെടുക്കുക *</label><input type="file" id="gFile" accept="image/*" required /></div><div id="gVideoWrap" style="display:none;"><div class="info-note">YouTube ലിങ്ക് വഴി എത്ര വലിയ വീഡിയോയും ചേർക്കാം. ${hasCloud?'Cloudinary സജ്ജമാണ്.':'ഫോണിൽ നിന്ന് 650 KB വരെയുള്ള വീഡിയോ നേരിട്ടും, വലിയ വീഡിയോകൾ Cloudinary വഴിയും അപ്‌ലോഡ് ചെയ്യാം.'}</div><div class="form-group"><label>YouTube / Video ലിങ്ക്</label><input type="url" id="gVideoUrl" placeholder="https://youtu.be/... അല്ലെങ്കിൽ .mp4" /></div><div class="form-group"><label>അല്ലെങ്കിൽ ഫോൺ ഗാലറിയിൽ നിന്ന് വീഡിയോ</label><input type="file" id="gVideoFile" accept="video/*" /></div></div><div id="gAudioWrap" style="display:none;"><div class="info-note">MP3 / WAV / M4A / വോയ്‌സ് ക്ലിപ്പ് ലിങ്ക് നൽകുകയോ, ഫോണിൽ നിന്ന് 650 KB വരെയുള്ള ഓഡിയോ നേരിട്ട് തിരഞ്ഞെടുക്കുകയോ ചെയ്യാം.</div><div class="form-group"><label>Audio ലിങ്ക് (MP3 / Cloudinary / URL)</label><input type="url" id="gAudioUrl" placeholder="https://.../audio.mp3" /></div><div class="form-group"><label>അല്ലെങ്കിൽ ഫോണിൽ നിന്ന് ഓഡിയോ ഫയൽ</label><input type="file" id="gAudioFile" accept="audio/*" /></div></div><div class="form-group"><label>തലക്കെട്ട് *</label><input type="text" id="gTitle" required /></div><div class="form-group"><label>തീയതി</label><input type="date" id="gDate" value="${new Date().toISOString().slice(0,10)}" /></div><div class="form-group"><label>Instagram ലിങ്ക് (വേണമെങ്കിൽ മാത്രം)</label><input type="url" id="gIgUrl" placeholder="നിർബന്ധമില്ല" /></div><div class="form-group"><label>Facebook ലിങ്ക് (വേണമെങ്കിൽ മാത്രം)</label><input type="url" id="gFbUrl" placeholder="നിർബന്ധമില്ല" /></div><button type="submit" class="btn btn-primary btn-block" id="gSubmitBtn">അപ്‌ലോഡ് ചെയ്യുക</button></form>`);
     }
-    function toggleGalleryInputs() { const isVid = document.getElementById("gMediaType").value === "video"; document.getElementById("gImageWrap").style.display = isVid ? "none" : "block"; document.getElementById("gVideoWrap").style.display = isVid ? "block" : "none"; document.getElementById("gFile").required = !isVid; }
+    function toggleGalleryInputs() {
+      const mt = document.getElementById("gMediaType").value;
+      document.getElementById("gImageWrap").style.display = mt === "image" ? "block" : "none";
+      document.getElementById("gVideoWrap").style.display = mt === "video" ? "block" : "none";
+      document.getElementById("gAudioWrap").style.display = mt === "audio" ? "block" : "none";
+      document.getElementById("gFile").required = mt === "image";
+    }
     async function saveGalleryForm(e) {
       e.preventDefault(); const mediaType = document.getElementById("gMediaType").value, btn = document.getElementById("gSubmitBtn"); btn.disabled = true; btn.textContent = "അപ്‌ലോഡ് ചെയ്യുന്നു...";
       try {
@@ -1933,7 +2094,7 @@
         if (mediaType === "image") {
           const file = document.getElementById("gFile").files[0]; if (!file) throw new Error("ഫോട്ടോ തിരഞ്ഞെടുക്കുക");
           await saveRecord("gallery", { mediaType: "image", title, date, instagramUrl, facebookUrl, image: await compressImage(file, 800, 0.72, false), createdAt: Date.now() });
-        } else {
+        } else if (mediaType === "video") {
           let videoUrl = document.getElementById("gVideoUrl").value.trim(); const vFile = document.getElementById("gVideoFile").files[0];
           if (!videoUrl && !vFile) throw new Error("വീഡിയോ ലിങ്ക് നൽകുകയോ ഫയൽ തിരഞ്ഞെടുക്കുകയോ ചെയ്യുക.");
           if (vFile) {
@@ -1941,17 +2102,31 @@
             else { if (vFile.size > 650 * 1024) throw new Error("650 KB-യിൽ കൂടുതൽ വലിപ്പമുള്ള വീഡിയോ നേരിട്ട് സേവ് ചെയ്യാനാകില്ല. YouTube ലിങ്ക് നൽകുക."); videoUrl = await fileToBase64(vFile); }
           }
           await saveRecord("gallery", { mediaType: "video", title, date, instagramUrl, facebookUrl, videoUrl, createdAt: Date.now() });
+        } else {
+          let audioUrl = document.getElementById("gAudioUrl").value.trim(); const aFile = document.getElementById("gAudioFile").files[0];
+          if (!audioUrl && !aFile) throw new Error("ഓഡിയോ ലിങ്ക് നൽകുകയോ ഫയൽ തിരഞ്ഞെടുക്കുകയോ ചെയ്യുക.");
+          if (aFile) {
+            if (state.settings.cloudinaryCloud && state.settings.cloudinaryPreset) audioUrl = await uploadToCloudinary(aFile, state.settings.cloudinaryCloud, state.settings.cloudinaryPreset);
+            else { if (aFile.size > 650 * 1024) throw new Error("650 KB-യിൽ കൂടുതൽ വലിപ്പമുള്ള ഓഡിയോ നേരിട്ട് സേവ് ചെയ്യാനാകില്ല. MP3 ലിങ്ക് നൽകുക."); audioUrl = await fileToBase64(aFile); }
+          }
+          await saveRecord("gallery", { mediaType: "audio", title, date, instagramUrl, facebookUrl, audioUrl, createdAt: Date.now() });
         }
-        closeModal(); showToast("ഗാലറിയിൽ ചേർത്തു!");
+        closeModal(); showToast("ഗാലറിയിൽ ചേർത്തു! എല്ലാവർക്കും നോട്ടിഫിക്കേഷൻ പോകും.");
       } catch (err) { alert(err.message); btn.disabled = false; btn.textContent = "അപ്‌ലോഡ് ചെയ്യുക"; }
     }
     function viewGalleryItem(id) {
       const g = state.gallery.find(x => x.id === id); if (!g) return;
+      const socialHtml = `<div style="display:flex;gap:8px;margin-top:8px;">${g.instagramUrl?`<a class="action-link ig-link" target="_blank" href="${safeUrl(formatIgLink(g.instagramUrl))}">📸 IG</a>`:""}${g.facebookUrl?`<a class="action-link fb-link" target="_blank" href="${safeUrl(formatFbLink(g.facebookUrl))}">📘 FB</a>`:""}</div>`;
       if (g.mediaType === "video") {
         const ytId = extractYouTubeId(g.videoUrl || "");
         const player = ytId ? `<iframe class="video-embed" src="https://www.youtube.com/embed/${esc(ytId)}?autoplay=1" allowfullscreen allow="autoplay"></iframe>` : `<video src="${safeUrl(g.videoUrl)}" controls autoplay playsinline style="width:100%;max-height:70vh;border-radius:12px;background:#000;"></video>`;
-        openModal(esc(g.title || "വീഡിയോ"), `${player}<p style="margin-top:10px;font-size:12px;color:var(--muted);">📅 ${esc(g.date || "")}</p>`);
-      } else { openModal(esc(g.title || "ഫോട്ടോ"), `<img src="${safeUrl(g.image)}" style="width:100%;border-radius:12px;display:block;" /><p style="margin-top:10px;font-size:12px;color:var(--muted);">📅 ${esc(g.date || "")}</p><div style="display:flex;gap:8px;margin-top:8px;">${g.instagramUrl?`<a class="action-link ig-link" target="_blank" href="${safeUrl(formatIgLink(g.instagramUrl))}">📸 IG</a>`:""}${g.facebookUrl?`<a class="action-link fb-link" target="_blank" href="${safeUrl(formatFbLink(g.facebookUrl))}">📘 FB</a>`:""}</div>`); }
+        openModal(esc(g.title || "വീഡിയോ"), `${player}<p style="margin-top:10px;font-size:12px;color:var(--muted);">📅 ${esc(g.date || "")}</p>${socialHtml}`);
+      } else if (g.mediaType === "audio") {
+        const src = safeUrl(g.audioUrl || g.videoUrl);
+        openModal("🎵 " + esc(g.title || "ഓഡിയോ"), `<div class="audio-thumb-box" style="border-radius:14px;padding:24px 16px;height:auto;"><div class="audio-thumb-ico" style="font-size:48px;">🎵</div><div style="font-weight:700;font-size:15px;">${esc(g.title || "ഓഡിയോ")}</div><audio src="${src}" controls autoplay style="width:100%;margin-top:12px;"></audio></div><p style="margin-top:10px;font-size:12px;color:var(--muted);">📅 ${esc(g.date || "")}</p>${socialHtml}`);
+      } else {
+        openModal(esc(g.title || "ഫോട്ടോ"), `<img src="${safeUrl(g.image)}" style="width:100%;border-radius:12px;display:block;" /><p style="margin-top:10px;font-size:12px;color:var(--muted);">📅 ${esc(g.date || "")}</p>${socialHtml}`);
+      }
     }
     function viewItemPhoto(col, id) { const item = (state[col] || []).find(x => x.id === id); if (!item || !item.image) return; openModal(esc(item.title || item.name || "ഫോട്ടോ"), `<img src="${safeUrl(item.image)}" style="width:100%;border-radius:12px;display:block;" />`); }
 
