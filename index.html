@@ -242,9 +242,72 @@
     .update-banner.show { display: flex; }
     .toast { position: fixed; bottom: 85px; left: 50%; transform: translateX(-50%); background: var(--navy); color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 13px; z-index: 200; display: none; box-shadow: 0 4px 14px rgba(0,0,0,0.28); max-width: 90vw; text-align: center; }
     .empty-state { text-align: center; padding: 26px 10px; color: var(--muted); font-size: 13px; }
+
+    /* Option-specific Light & Dark Thematic Backgrounds */
+    :root { --opt-bg: linear-gradient(155deg,#f0fdf4 0%,#f4f7f9 55%,#fefce8 100%); }
+    body.dark-mode { --opt-bg: linear-gradient(155deg,#090d16 0%,#0f172a 60%,#062c22 100%); }
+    body:not(.balavedi-theme) { background: var(--opt-bg) fixed; }
+    body[data-opt="yuvajanavedi"] { --opt-bg: linear-gradient(160deg,#eff6ff 0%,#f8fafc 60%,#e0e7ff 100%); }
+    body.dark-mode[data-opt="yuvajanavedi"] { --opt-bg: linear-gradient(160deg,#090d16 0%,#172554 55%,#0f172a 100%); }
+    body[data-opt="vayojana"] { --opt-bg: linear-gradient(160deg,#fffbeb 0%,#fafaf9 60%,#ecfdf5 100%); }
+    body.dark-mode[data-opt="vayojana"] { --opt-bg: linear-gradient(160deg,#090d16 0%,#451a03 55%,#0f172a 100%); }
+    body[data-opt="patients"] { --opt-bg: linear-gradient(160deg,#fff1f2 0%,#f8fafc 60%,#f0fdfa 100%); }
+    body.dark-mode[data-opt="patients"] { --opt-bg: linear-gradient(160deg,#090d16 0%,#4c0519 55%,#0f172a 100%); }
+    body[data-opt="ashrayam"] { --opt-bg: linear-gradient(160deg,#f0fdfa 0%,#f8fafc 60%,#ecfdf5 100%); }
+    body.dark-mode[data-opt="ashrayam"] { --opt-bg: linear-gradient(160deg,#090d16 0%,#134e4a 55%,#0f172a 100%); }
+    body[data-opt="sports"] { --opt-bg: linear-gradient(160deg,#ecfdf5 0%,#f8fafc 55%,#e0f2fe 100%); }
+    body.dark-mode[data-opt="sports"] { --opt-bg: linear-gradient(160deg,#090d16 0%,#064e3b 55%,#0f172a 100%); }
+    body[data-opt="sports"][data-sport="cricket"] { --opt-bg: linear-gradient(160deg,#ecfdf5 0%,#f7fee7 55%,#fef9c3 100%); }
+    body.dark-mode[data-opt="sports"][data-sport="cricket"] { --opt-bg: linear-gradient(160deg,#052e16 0%,#0f172a 60%,#14532d 100%); }
+    body[data-opt="sports"][data-sport="football"] { --opt-bg: linear-gradient(160deg,#f0fdf4 0%,#dcfce7 55%,#e0f2fe 100%); }
+    body.dark-mode[data-opt="sports"][data-sport="football"] { --opt-bg: linear-gradient(160deg,#022c22 0%,#0f172a 60%,#0c4a6e 100%); }
+    body[data-opt="sports"][data-sport="volleyball"] { --opt-bg: linear-gradient(160deg,#fffbeb 0%,#e0f2fe 55%,#ffedd5 100%); }
+    body.dark-mode[data-opt="sports"][data-sport="volleyball"] { --opt-bg: linear-gradient(160deg,#451a03 0%,#0f172a 60%,#1e3a8a 100%); }
+    body[data-opt="sports"][data-sport="badminton"] { --opt-bg: linear-gradient(160deg,#ecfeff 0%,#f0fdfa 55%,#e0f2fe 100%); }
+    body.dark-mode[data-opt="sports"][data-sport="badminton"] { --opt-bg: linear-gradient(160deg,#083344 0%,#0f172a 60%,#134e4a 100%); }
+    body[data-opt="sports"][data-sport="chess"] { --opt-bg: linear-gradient(160deg,#f5f5f4 0%,#fafaf9 55%,#fef3c7 100%); }
+    body.dark-mode[data-opt="sports"][data-sport="chess"] { --opt-bg: linear-gradient(160deg,#1c1917 0%,#090d16 60%,#292524 100%); }
+    body[data-opt="sports"][data-sport="carrom"] { --opt-bg: linear-gradient(160deg,#fff7ed 0%,#fef3c7 55%,#fafaf9 100%); }
+    body.dark-mode[data-opt="sports"][data-sport="carrom"] { --opt-bg: linear-gradient(160deg,#431407 0%,#0f172a 60%,#451a03 100%); }
+    body[data-opt="sports"][data-sport="other"] { --opt-bg: linear-gradient(160deg,#f5f3ff 0%,#e0e7ff 55%,#f0fdfa 100%); }
+    body.dark-mode[data-opt="sports"][data-sport="other"] { --opt-bg: linear-gradient(160deg,#1e1b4b 0%,#0f172a 60%,#312e81 100%); }
+    body[data-opt="library"], body[data-opt="quotes"] { --opt-bg: linear-gradient(160deg,#fefce8 0%,#fafaf9 55%,#eef2ff 100%); }
+    body.dark-mode[data-opt="library"], body.dark-mode[data-opt="quotes"] { --opt-bg: linear-gradient(160deg,#0f172a 0%,#1e1b4b 55%,#090d16 100%); }
+    body[data-opt="social"], body[data-opt="gallery"] { --opt-bg: linear-gradient(160deg,#fdf2f8 0%,#f8fafc 55%,#eff6ff 100%); }
+    body.dark-mode[data-opt="social"], body.dark-mode[data-opt="gallery"] { --opt-bg: linear-gradient(160deg,#3b0764 0%,#0f172a 60%,#1e1b4b 100%); }
+    body[data-opt="arts"] { --opt-bg: linear-gradient(160deg,#fff1f2 0%,#fef3c7 55%,#faf5ff 100%); }
+    body.dark-mode[data-opt="arts"] { --opt-bg: linear-gradient(160deg,#4c0519 0%,#0f172a 60%,#3b0764 100%); }
+    body[data-opt="charity"], body[data-opt="sponsors"] { --opt-bg: linear-gradient(160deg,#ecfdf5 0%,#f8fafc 55%,#fefce8 100%); }
+    body.dark-mode[data-opt="charity"], body.dark-mode[data-opt="sponsors"] { --opt-bg: linear-gradient(160deg,#064e3b 0%,#0f172a 60%,#1e293b 100%); }
+    body[data-opt="members"], body[data-opt="notices"], body[data-opt="accounts"] { --opt-bg: linear-gradient(160deg,#eff6ff 0%,#f8fafc 55%,#f0fdfa 100%); }
+    body.dark-mode[data-opt="members"], body.dark-mode[data-opt="notices"], body.dark-mode[data-opt="accounts"] { --opt-bg: linear-gradient(160deg,#0f172a 0%,#1e293b 60%,#090d16 100%); }
+
+    .opt-hero { position:relative; border-radius:16px; padding:16px; margin-bottom:14px; color:#fff; overflow:hidden; display:flex; align-items:center; justify-content:space-between; gap:12px; box-shadow:0 6px 18px rgba(0,0,0,0.16); background:linear-gradient(135deg,#0f172a,#0b4f32); }
+    .opt-hero.youth { background:linear-gradient(135deg,#1e3a8a,#2563eb); }
+    .opt-hero.senior { background:linear-gradient(135deg,#78350f,#b45309); }
+    .opt-hero.patient { background:linear-gradient(135deg,#881337,#be123c); }
+    .opt-hero.ashrayam { background:linear-gradient(135deg,#134e4a,#0f766e); }
+    .opt-hero.sports { background:linear-gradient(135deg,#064e3b,#15803d); }
+    .opt-hero.library { background:linear-gradient(135deg,#451a03,#0f766e); }
+    .opt-hero.arts { background:linear-gradient(135deg,#9f1239,#be185d); }
+    .opt-hero.charity { background:linear-gradient(135deg,#065f46,#0d9488); }
+    .opt-hero h2 { font-size:17px; font-weight:700; }
+    .opt-hero p { font-size:12px; opacity:0.92; margin-top:2px; }
+    .opt-hero-svg { width:64px; height:64px; flex-shrink:0; opacity:0.94; }
+    .quote-row { display:flex; align-items:center; gap:12px; }
+    .writer-avatar { width:54px; height:54px; border-radius:50%; overflow:hidden; border:2px solid #fbbf24; flex-shrink:0; background:#fff; display:flex; align-items:center; justify-content:center; }
+    .writer-avatar img { width:100%; height:100%; object-fit:cover; }
+    .fb-link { background:#eff6ff; color:#1d4ed8; }
+    .score-board { background:var(--navy-soft); border:1px solid var(--border); border-radius:14px; padding:14px; margin-bottom:12px; }
+    .score-big { font-size:26px; font-weight:700; color:var(--primary-text); font-variant-numeric:tabular-nums; text-align:center; }
+    .score-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:10px; }
+    .sos-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:12px; }
+    .sos-btn { text-decoration:none; background:#fee2e2; color:#991b1b; border:1px solid #fecaca; border-radius:12px; padding:10px 6px; text-align:center; font-weight:700; display:block; }
+    .sos-btn span { display:block; font-size:16px; }
+    .sos-btn small { font-size:10.5px; font-weight:600; }
   </style>
-</head>
-<body>
+<script src="/_aistudio-iframe.js?v=659ba4cc"></script></head>
+<body data-opt="home">
 
   <div class="drawer-backdrop" id="drawerBackdrop" onclick="closeDrawer()"></div>
   <aside class="side-drawer" id="sideDrawer">
@@ -265,7 +328,11 @@
       <button class="drawer-item" data-tab="balavedi" onclick="switchTab('balavedi')"><span class="drawer-ico">🎈</span> ബാലവേദി (Balavedi)</button>
       <button class="drawer-item" data-tab="library" onclick="switchTab('library')"><span class="drawer-ico">📚</span> ഗ്രന്ഥശാല (Library)</button>
       <button class="drawer-item" data-tab="quotes" onclick="switchTab('quotes')"><span class="drawer-ico">✨</span> പ്രശസ്ത വചനങ്ങൾ (Quotes)</button>
-      <button class="drawer-item" data-tab="sports" onclick="switchTab('sports')"><span class="drawer-ico">⚽</span> സ്പോർട്സ് (Sports)</button>
+      <button class="drawer-item" data-tab="yuvajanavedi" onclick="switchTab('yuvajanavedi')"><span class="drawer-ico">🧑</span> യുവജനവേദി</button>
+      <button class="drawer-item" data-tab="vayojana" onclick="switchTab('vayojana')"><span class="drawer-ico">👴</span> വയോജന പരിപാലനം</button>
+      <button class="drawer-item" data-tab="patients" onclick="switchTab('patients')"><span class="drawer-ico">🏥</span> രോഗികൾക്കായുള്ള സഹായം</button>
+      <button class="drawer-item" data-tab="ashrayam" onclick="switchTab('ashrayam')"><span class="drawer-ico">🆘</span> ആശ്രയം (ഹെൽപ്പ്‌ലൈൻ)</button>
+      <button class="drawer-item" data-tab="sports" onclick="switchTab('sports')"><span class="drawer-ico">🏆</span> സ്പോർട്സ് ടൂർണമെന്റ്</button>
       <button class="drawer-item" data-tab="arts" onclick="switchTab('arts')"><span class="drawer-ico">🎨</span> ആർട്സ് (Arts)</button>
       <button class="drawer-item" data-tab="charity" onclick="switchTab('charity')"><span class="drawer-ico">❤️</span> ചാരിറ്റി (Charity)</button>
       <button class="drawer-item" data-tab="sponsors" onclick="switchTab('sponsors')"><span class="drawer-ico">🤝</span> സ്പോൺസർമാർ (Sponsors)</button>
@@ -327,13 +394,22 @@
             <button class="btn btn-sm" style="background:rgba(255,255,255,0.16);color:#fff;padding:3px 9px;" onclick="switchTab('quotes')">എല്ലാം</button>
           </div>
         </div>
-        <div class="quote-ad-text quoteTextLabel">“വായന മനുഷ്യനെ പൂർണ്ണനാക്കുന്നു.”</div>
-        <div class="quote-ad-author quoteAuthorLabel">— ഫ്രാൻസിസ് ബേക്കൺ</div>
+        <div class="quote-row">
+          <div class="writer-avatar bannerWriterImg"></div>
+          <div style="min-width:0;flex:1;">
+            <div class="quote-ad-text quoteTextLabel">“വായന മനുഷ്യനെ പൂർണ്ണനാക്കുന്നു.”</div>
+            <div class="quote-ad-author quoteAuthorLabel">— ഫ്രാൻസിസ് ബേക്കൺ</div>
+          </div>
+        </div>
       </div>
 
       <div class="card">
         <div class="card-header" style="margin-bottom:10px;"><div class="card-title">📋 പ്രധാന മെനു</div><button class="btn btn-outline btn-sm" onclick="openDrawer()">☰ എല്ലാ മെനുവും</button></div>
         <div class="quick-menu-grid">
+          <button class="quick-menu-btn" onclick="switchTab('yuvajanavedi')"><span class="q-ico">🧑</span><span>യുവജനവേദി</span></button>
+          <button class="quick-menu-btn" onclick="switchTab('vayojana')"><span class="q-ico">👴</span><span>വയോജന പരിപാലനം</span></button>
+          <button class="quick-menu-btn" onclick="switchTab('patients')"><span class="q-ico">🏥</span><span>രോഗി സഹായം</span></button>
+          <button class="quick-menu-btn" onclick="switchTab('ashrayam')"><span class="q-ico">🆘</span><span>ആശ്രയം</span></button>
           <button class="quick-menu-btn kids-btn" onclick="switchTab('balavedi')"><span class="q-ico">🎈</span><span>ബാലവേദി</span></button>
           <button class="quick-menu-btn lib-btn" onclick="switchTab('library')"><span class="q-ico">📚</span><span>ഗ്രന്ഥശാല</span></button>
           <button class="quick-menu-btn ig-btn" onclick="switchTab('social')"><span class="q-ico">📸</span><span>സോഷ്യൽ ഫീഡ്</span></button>
@@ -377,6 +453,12 @@
         <div id="committeeList"></div>
       </div>
     </section>
+
+    <!-- യുവജനവേദി / വയോജന പരിപാലനം / രോഗികൾക്കായുള്ള സഹായം / ആശ്രയം -->
+    <section id="sec-yuvajanavedi" class="section"></section>
+    <section id="sec-vayojana" class="section"></section>
+    <section id="sec-patients" class="section"></section>
+    <section id="sec-ashrayam" class="section"></section>
 
     <!-- ഇൻസ്റ്റാഗ്രാം ഫീഡ് & സോഷ്യൽ കണക്ട് സെക്ഷൻ -->
     <section id="sec-social" class="section">
@@ -441,8 +523,13 @@
           <span class="quote-ad-badge">📖 <span class="quoteSourceLabel">വായനാ സന്ദേശം</span></span>
           <button class="btn btn-sm" style="background:rgba(255,255,255,0.16);color:#fff;padding:3px 9px;" onclick="nextQuote()">അടുത്തത് ↻</button>
         </div>
-        <div class="quote-ad-text quoteTextLabel">“വായന മനുഷ്യനെ പൂർണ്ണനാക്കുന്നു.”</div>
-        <div class="quote-ad-author quoteAuthorLabel">— ഫ്രാൻസിസ് ബേക്കൺ</div>
+        <div class="quote-row">
+          <div class="writer-avatar bannerWriterImg"></div>
+          <div style="min-width:0;flex:1;">
+            <div class="quote-ad-text quoteTextLabel">“വായന മനുഷ്യനെ പൂർണ്ണനാക്കുന്നു.”</div>
+            <div class="quote-ad-author quoteAuthorLabel">— ഫ്രാൻസിസ് ബേക്കൺ</div>
+          </div>
+        </div>
       </div>
 
       <div class="finance-grid">
@@ -536,6 +623,7 @@
           <form onsubmit="addCustomQuote(event)">
             <div class="form-group"><input type="text" id="qInputText" placeholder="സന്ദേശം / Quote എഴുതുക *" required /></div>
             <div class="form-group"><input type="text" id="qInputAuthor" placeholder="എഴുത്തുകാരന്റെ പേര്" /></div>
+            <div class="form-group"><label style="font-size:12px;">എഴുത്തുകാരന്റെ ചിത്രം (വേണമെങ്കിൽ)</label><input type="file" id="qInputImg" accept="image/*" /></div>
             <button type="submit" class="btn btn-primary btn-block">ചേർക്കുക</button>
           </form>
         </div>
@@ -584,14 +672,15 @@
     </section>
 
     <section id="sec-sports" class="section">
+      <div id="sportsTournamentArea"></div>
       <div class="card">
-        <div class="card-header"><div class="card-title">⚽ സ്പോർട്സ് (Sports)</div><div style="display:flex;gap:6px;"><button class="btn btn-outline btn-sm" onclick="switchTab('home')">← ഹോം</button><button class="btn btn-primary btn-sm admin-only" onclick="openSectionModal('sports')">+ ചേർക്കുക</button></div></div>
-        <div class="filter-row"><input type="text" id="sportsSearch" placeholder="മത്സരം, വിവരണം തിരയുക..." oninput="renderClubSection('sports')" /><select id="sportsCatFilter" onchange="renderClubSection('sports')"><option value="">എല്ലാ ഇനങ്ങളും</option><option value="ഫുട്ബോൾ">⚽ ഫുട്ബോൾ</option><option value="ക്രിക്കറ്റ്">🏏 ക്രിക്കറ്റ്</option><option value="വോളിബോൾ">🏐 വോളിബോൾ</option><option value="ബാഡ്മിന്റൺ">🏸 ബാഡ്മിന്റൺ</option><option value="അത്‌ലറ്റിക്സ്">🏃 അത്‌ലറ്റിക്സ്</option><option value="മറ്റുള്ളവ">🏆 മറ്റുള്ളവ</option></select></div>
+        <div class="card-header"><div class="card-title">🏅 സ്പോർട്സ് വാർത്തകളും ഫലങ്ങളും</div><div style="display:flex;gap:6px;"><button class="btn btn-outline btn-sm" onclick="switchTab('home')">← ഹോം</button><button class="btn btn-primary btn-sm admin-only" onclick="openSectionModal('sports')">+ ചേർക്കുക</button></div></div>
+        <div class="filter-row"><input type="text" id="sportsSearch" placeholder="മത്സരം, വിവരണം തിരയുക..." oninput="renderClubSection('sports')" /><select id="sportsCatFilter" onchange="renderClubSection('sports')"><option value="">എല്ലാ ഇനങ്ങളും</option><option value="ഫുട്ബോൾ">⚽ ഫുട്ബോൾ</option><option value="ക്രിക്കറ്റ്">🏏 ക്രിക്കറ്റ്</option><option value="വോളിബോൾ">🏐 വോളിബോൾ</option><option value="ബാഡ്മിന്റൺ">🏸 ബാഡ്മിന്റൺ</option><option value="ചെസ്സ്">♟️ ചെസ്സ്</option><option value="കാരംസ്">🎯 കാരംസ്</option><option value="അത്‌ലറ്റിക്സ്">🏃 അത്‌ലറ്റിക്സ്</option><option value="മറ്റുള്ളവ">🏆 മറ്റുള്ളവ</option></select></div>
         <div id="sportsList"></div>
       </div>
     </section>
 
-    <section id="sec-arts" class="section">
+    <section id="sec-arts" class="section"><div class="opt-hero arts"><div><h2>🎨 ആർട്സ് (Arts)</h2><p>സംഗീതം, നൃത്തം, നാടകം, കലാമേള</p></div></div>
       <div class="card">
         <div class="card-header"><div class="card-title">🎨 ആർട്സ് (Arts)</div><div style="display:flex;gap:6px;"><button class="btn btn-outline btn-sm" onclick="switchTab('home')">← ഹോം</button><button class="btn btn-primary btn-sm admin-only" onclick="openSectionModal('arts')">+ ചേർക്കുക</button></div></div>
         <div class="filter-row"><input type="text" id="artsSearch" placeholder="കലാപരിപാടി തിരയുക..." oninput="renderClubSection('arts')" /><select id="artsCatFilter" onchange="renderClubSection('arts')"><option value="">എല്ലാം</option><option value="സംഗീതം">🎵 സംഗീതം</option><option value="നൃത്തം">💃 നൃത്തം</option><option value="നാടകം">🎭 നാടകം</option><option value="ചിത്രരചന">🖌️ ചിത്രരചന</option><option value="കലാമേള">🎪 കലാമേള</option><option value="മറ്റുള്ളവ">✨ മറ്റുള്ളവ</option></select></div>
@@ -599,7 +688,7 @@
       </div>
     </section>
 
-    <section id="sec-charity" class="section">
+    <section id="sec-charity" class="section"><div class="opt-hero charity"><div><h2>❤️ ചാരിറ്റി (Charity)</h2><p>ജീവകാരുണ്യ പ്രവർത്തനങ്ങൾ, രക്തദാനം, ഭക്ഷ്യവിതരണം</p></div></div>
       <div class="card">
         <div class="card-header"><div class="card-title">❤️ ചാരിറ്റി (Charity)</div><div style="display:flex;gap:6px;"><button class="btn btn-outline btn-sm" onclick="switchTab('home')">← ഹോം</button><button class="btn btn-primary btn-sm admin-only" onclick="openSectionModal('charity')">+ ചേർക്കുക</button></div></div>
         <div class="filter-row"><input type="text" id="charitySearch" placeholder="ചാരിറ്റി പ്രവർത്തനങ്ങൾ തിരയുക..." oninput="renderClubSection('charity')" /><select id="charityCatFilter" onchange="renderClubSection('charity')"><option value="">എല്ലാം</option><option value="ചികിത്സാ സഹായം">🏥 ചികിത്സാ സഹായം</option><option value="വിദ്യാഭ്യാസം">📚 വിദ്യാഭ്യാസം</option><option value="ഭക്ഷ്യ വിതരണം">🍲 ഭക്ഷ്യ വിതരണം</option><option value="രക്തദാനം">🩸 രക്തദാനം</option><option value="മറ്റുള്ളവ">❤️ മറ്റുള്ളവ</option></select></div>
@@ -617,10 +706,10 @@
 
   <nav class="bottom-nav">
     <button class="nav-btn active" data-tab="home" onclick="switchTab('home')"><span class="ico">🏠</span><span>ഹോം</span></button>
-    <button class="nav-btn" data-tab="social" onclick="switchTab('social')"><span class="ico">📸</span><span>സോഷ്യൽ</span></button>
-    <button class="nav-btn" data-tab="balavedi" onclick="switchTab('balavedi')"><span class="ico">🎈</span><span>ബാലവേദി</span></button>
+    <button class="nav-btn" data-tab="sports" onclick="switchTab('sports')"><span class="ico">🏆</span><span>ടൂർണമെന്റ്</span></button>
+    <button class="nav-btn" data-tab="ashrayam" onclick="switchTab('ashrayam')"><span class="ico">🆘</span><span>ആശ്രയം</span></button>
+    <button class="nav-btn" data-tab="yuvajanavedi" onclick="switchTab('yuvajanavedi')"><span class="ico">🧑</span><span>യുവജനവേദി</span></button>
     <button class="nav-btn" data-tab="library" onclick="switchTab('library')"><span class="ico">📚</span><span>ഗ്രന്ഥശാല</span></button>
-    <button class="nav-btn" data-tab="members" onclick="switchTab('members')"><span class="ico">👥</span><span>അംഗങ്ങൾ</span></button>
   </nav>
 
   <div class="modal-backdrop" id="modalBackdrop" onclick="if(event.target===this && !modalLocked) closeModal()">
@@ -661,13 +750,31 @@
       { id: "dark", name: "ഡാർക്ക് മോഡ് (Dark)", navy: "#1e293b", primary: "#10b981", bg: "#0b1120", dark: true }
     ];
 
+    const WRITER_COLORS = { mt:"#d97706", basheer:"#059669", kalam:"#2563eb", guru:"#ca8a04", onv:"#7c3aed", kamala:"#db2777", bacon:"#475569", martin:"#c2410c" };
     const FAMOUS_QUOTES = [
-      { text: "വായന മനുഷ്യനെ പൂർണ്ണനാക്കുന്നു.", author: "ഫ്രാൻസിസ് ബേക്കൺ", source: "പ്രശസ്ത എഴുത്തുകാർ" },
-      { text: "പുസ്തകങ്ങൾ തുറക്കുന്ന വാതിലുകളിലൂടെ ലോകം മുഴുവൻ കാണാം.", author: "എം.ടി. വാസുദേവൻ നായർ", source: "പ്രശസ്ത എഴുത്തുകാർ" },
-      { text: "വായിക്കുന്നവൻ ആയിരം ജീവിതങ്ങൾ ജീവിക്കുന്നു.", author: "ജോർജ്ജ് ആർ.ആർ. മാർട്ടിൻ", source: "പ്രശസ്ത എഴുത്തുകാർ" },
-      { text: "നല്ല പുസ്തകങ്ങൾ നല്ല സുഹൃത്തുക്കളാണ്.", author: "എ.പി.ജെ. അബ്ദുൾ കലാം", source: "പ്രശസ്ത എഴുത്തുകാർ" },
-      { text: "സ്വപ്നം കാണുക, സ്വപ്നങ്ങൾ ചിന്തകളാകും, ചിന്തകൾ പ്രവൃത്തികളാകും.", author: "എ.പി.ജെ. അബ്ദുൾ കലാം", source: "പ്രശസ്ത എഴുത്തുകാർ" },
-      { text: "വിദ്യ കൊണ്ട് പ്രബുദ്ധരാകുക, സംഘടന കൊണ്ട് ശക്തരാകുക.", author: "ശ്രീനാരായണ ഗുരു", source: "മഹത് വചനങ്ങൾ" }
+      { authorId:"mt", text:"പുസ്തകങ്ങൾ തുറക്കുന്ന വാതിലുകളിലൂടെ ലോകം മുഴുവൻ കാണാം; അക്ഷരങ്ങളാണ് മനുഷ്യന്റെ യഥാർത്ഥ വെളിച്ചം.", author:"എം.ടി. വാസുദേവൻ നായർ", source:"പ്രശസ്ത എഴുത്തുകാർ" },
+      { authorId:"basheer", text:"സ്നേഹമാണ് ലോകത്തിലെ ഏറ്റവും വലിയ ശക്തി; ഒരു ചെറിയ പുഞ്ചിരി മതി ഹൃദയങ്ങൾ കീഴടക്കാൻ.", author:"വൈക്കം മുഹമ്മദ് ബഷീർ", source:"പ്രശസ്ത എഴുത്തുകാർ" },
+      { authorId:"kalam", text:"സ്വപ്നം കാണുക, സ്വപ്നങ്ങൾ ചിന്തകളാകും, ചിന്തകൾ പ്രവൃത്തികളാകും.", author:"ഡോ. എ.പി.ജെ. അബ്ദുൾ കലാം", source:"പ്രശസ്ത എഴുത്തുകാർ" },
+      { authorId:"guru", text:"വിദ്യ കൊണ്ട് പ്രബുദ്ധരാകുക, സംഘടന കൊണ്ട് ശക്തരാകുക, പ്രയത്നം കൊണ്ട് സമ്പന്നരാകുക.", author:"ശ്രീനാരായണ ഗുരു", source:"മഹത് വചനങ്ങൾ" },
+      { authorId:"onv", text:"ഭൂമിയെ സ്നേഹിക്കുന്നവനേ മനുഷ്യനെ സ്നേഹിക്കാൻ കഴിയൂ; കവിതയും കാരുണ്യവും ഒന്നാണ്.", author:"ഒ.എൻ.വി. കുറുപ്പ്", source:"പ്രശസ്ത എഴുത്തുകാർ" },
+      { authorId:"kamala", text:"എഴുത്ത് ഹൃദയത്തിന്റെ സത്യസന്ധമായ തുറന്നുപറച്ചിലാണ്.", author:"കമലാ സുരയ്യ", source:"പ്രശസ്ത എഴുത്തുകാർ" },
+      { authorId:"bacon", text:"വായന മനുഷ്യനെ പൂർണ്ണനാക്കുന്നു.", author:"ഫ്രാൻസിസ് ബേക്കൺ", source:"പ്രശസ്ത എഴുത്തുകാർ" },
+      { authorId:"martin", text:"വായിക്കുന്നവൻ ആയിരം ജീവിതങ്ങൾ ജീവിക്കുന്നു.", author:"ജോർജ്ജ് ആർ.ആർ. മാർട്ടിൻ", source:"പ്രശസ്ത എഴുത്തുകാർ" }
+    ];
+    const DEFAULT_HELPLINES = [
+      { id:"h1", name:"പോലീസ് / അടിയന്തര സഹായം", cat:"അടിയന്തര സഹായം", phone:"112", details:"24×7 അടിയന്തര സുരക്ഷാ സഹായം", isDefault:true },
+      { id:"h2", name:"108 ആംബുലൻസ്", cat:"മെഡിക്കൽ", phone:"108", details:"അടിയന്തര ആംബുലൻസ് സേവനം", isDefault:true },
+      { id:"h3", name:"അഗ്നിരക്ഷാ സേന (Fire)", cat:"അടിയന്തര സഹായം", phone:"101", details:"തീപിടുത്തം & രക്ഷാപ്രവർത്തനം", isDefault:true },
+      { id:"h4", name:"വനിതാ ഹെൽപ്പ്‌ലൈൻ", cat:"വനിതാ-ശിശു സുരക്ഷ", phone:"181", details:"24×7 വനിതാ സുരക്ഷാ സഹായം", isDefault:true },
+      { id:"h5", name:"ചൈൽഡ്‌ലൈൻ", cat:"വനിതാ-ശിശു സുരക്ഷ", phone:"1098", details:"കുട്ടികളുടെ സംരക്ഷണ സഹായം", isDefault:true },
+      { id:"h6", name:"എൽഡർലൈൻ (വയോജന സഹായം)", cat:"വയോജന സംരക്ഷണം", phone:"14567", details:"മുതിർന്ന പൗരന്മാർക്കുള്ള ഹെൽപ്പ്‌ലൈൻ", isDefault:true },
+      { id:"h7", name:"ടെലി-മാനസ് കൗൺസിലിംഗ്", cat:"മെഡിക്കൽ", phone:"14416", details:"മാനസികാരോഗ്യ സൗജന്യ സഹായം", isDefault:true }
+    ];
+    const SPORT_OPTS = [
+      { id:"all", label:"എല്ലാ ഗെയിമുകളും" }, { id:"cricket", label:"🏏 ക്രിക്കറ്റ്" },
+      { id:"football", label:"⚽ ഫുട്ബോൾ" }, { id:"volleyball", label:"🏐 വോളിബോൾ" },
+      { id:"badminton", label:"🏸 ബാഡ്മിന്റൺ" }, { id:"chess", label:"♟️ ചെസ്സ്" },
+      { id:"carrom", label:"🎯 കാരംസ്" }, { id:"other", label:"🏅 മറ്റുള്ളവ" }
     ];
 
     const STARTER_QUIZ = [
@@ -688,6 +795,10 @@
     let bookStatusFilter = "all", balavediTab = "activities", quoteIndex = 0, socialView = "feed";
     let modalLocked = false, latestUpdateInfo = null, updateAlertShown = false, cachedGhRelease = null, lastUpdateStamp = 0;
     let currentTab = "home";
+    let activeSportFilter = "all", activeMatchId = null, footballTimer = null, chessTimer = null, chessSide = "none";
+    let pinUnlocked = sessionStorage.getItem("jhk_pin_ok") === "1";
+    function loadLS(k, def) { try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : def; } catch { return def; } }
+    function saveLS(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
 
     // Kids Games State
     let activeKidsGame = "memory";
@@ -704,11 +815,12 @@
         established: "2026", phone: "", upiId: "", upiName: "ജനഹൃദയ സൗഹൃദ കൂട്ടായ്മ", qrImage: "",
         instagramHandle: "", instagramUrl: "", facebookUrl: "",
         cloudinaryCloud: "", cloudinaryPreset: "", defaultTheme: null,
-        updateVersionCode: 0, updateVersionName: "", updateApkUrl: "", updateNotes: "", forceUpdate: false, updateNotifiedAt: 0
+        updateVersionCode: 0, updateVersionName: "", updateApkUrl: "", updateSha256: "", updateNotes: "", forceUpdate: false, updateRequiresUninstall: false, updateNotifiedAt: 0, securityPin: "", autoLockMinutes: 15
       },
       committee: [], members: [], notices: [], gallery: [], accounts: [],
       sports: [], arts: [], charity: [], sponsors: [],
-      balavedi: [], balavediQuiz: [], books: [], customQuotes: [], socialPosts: []
+      balavedi: [], balavediQuiz: [], books: [], customQuotes: [], socialPosts: [],
+      wings: loadLS("jhk_wings", []), helplines: loadLS("jhk_helplines", []), tournaments: loadLS("jhk_tournaments", [])
     };
 
     function initApp() {
@@ -744,16 +856,17 @@
           evaluateUpdate(false);
         }
       });
-      ["committee","members","notices","gallery","accounts","sports","arts","charity","sponsors","balavedi","balavediQuiz","books","customQuotes","socialPosts"].forEach(col => {
+      ["committee","members","notices","gallery","accounts","sports","arts","charity","sponsors","balavedi","balavediQuiz","books","customQuotes","socialPosts","wings","helplines","tournaments"].forEach(col => {
         db.collection(col).onSnapshot(snap => {
           state[col] = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          if (["wings","helplines","tournaments"].includes(col)) saveLS("jhk_" + col, state[col]);
           renderAll();
         });
       });
     }
 
     function sendBrowserUpdateNotification(s) {
-      const msg = `വേർഷൻ ${s.updateVersionName || s.updateVersionCode} ഇപ്പോൾ ഡൗൺലോഡ് ചെയ്യാം!`;
+      const msg = `വേർഷൻ ${s.updateVersionName || s.updateVersionCode}: നേരിട്ട് Update ചെയ്യുക; അപ്‌ഡേറ്റ് ആയില്ലെങ്കിൽ പഴയ APK ഡിലീറ്റ് ചെയ്ത് പുതിയത് ഇൻസ്റ്റാൾ ചെയ്യുക.`;
       if ("Notification" in window && Notification.permission === "granted") {
         try { new Notification("🚀 ജനഹൃദയ ആപ്പ് അപ്‌ഡേറ്റ്!", { body: msg }); } catch {}
       }
@@ -789,7 +902,7 @@
       const hasNewBroadcast = (Number(s.updateNotifiedAt) || 0) > seenStamp && remoteCode > 0;
 
       if ((remoteCode > 0 && APP_VERSION_CODE > 0 && remoteCode > APP_VERSION_CODE) || hasNewBroadcast) {
-        latestUpdateInfo = { code: remoteCode, name: remoteName, url: remoteUrl, notes: remoteNotes, force, stamp: Number(s.updateNotifiedAt) || 0 };
+        latestUpdateInfo = { code: remoteCode, name: remoteName, url: remoteUrl, sha256: s.updateSha256 || "", notes: remoteNotes, force, requiresUninstall: !!s.updateRequiresUninstall, stamp: Number(s.updateNotifiedAt) || 0 };
         document.getElementById("updateBanner").classList.add("show");
         document.getElementById("updateBannerSub").textContent = `വേർഷൻ ${remoteName} (Build #${remoteCode}) ഡൗൺലോഡ് ചെയ്യാം`;
         if (manual || force || !updateAlertShown) {
@@ -810,11 +923,17 @@
     function showUpdateModal() {
       if (!latestUpdateInfo) return;
       const u = latestUpdateInfo;
-      openModal("🚀 പുതിയ ആപ്പ് അപ്‌ഡേറ്റ് ലഭ്യമാണ്!", `
+      const secureUrl = /^https:\/\//i.test(u.url) ? u.url : DEFAULT_APK_URL;
+      openModal("🚀 APK അപ്‌ഡേറ്റ് & സുരക്ഷാ പരിശോധന", `
         <div class="info-note"><div><strong>ഇപ്പോഴത്തെ വേർഷൻ:</strong> v${esc(APP_VERSION_NAME)} (Build #${APP_VERSION_CODE})</div><div style="margin-top:4px;color:var(--primary-text);"><strong>പുതിയ വേർഷൻ:</strong> v${esc(u.name)} (Build #${u.code})</div></div>
-        <div style="font-size:13px;color:var(--text-soft);margin-bottom:14px;white-space:pre-line;"><strong>മാറ്റങ്ങൾ:</strong>\n${esc(u.notes)}</div>
-        <a href="${safeUrl(u.url)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-block">⬇️ ഡൗൺലോഡ് ചെയ്ത് ഇൻസ്റ്റാൾ ചെയ്യുക</a>
-        <div style="font-size:11.5px;color:var(--muted);margin-top:10px;line-height:1.45;">* ഡൗൺലോഡ് പൂർത്തിയായ ശേഷം നോട്ടിഫിക്കേഷനിൽ തൊട്ട് <strong>Install / Update</strong> നൽകുക.</div>
+        <div style="font-size:13px;color:var(--text-soft);margin-bottom:12px;white-space:pre-line;"><strong>മാറ്റങ്ങൾ:</strong>\n${esc(u.notes)}</div>
+        <div class="info-note" style="background:#fef3c7;color:#78350f;border:1px solid #fde68a;">
+          <strong>⚠️ APK അപ്‌ഡേറ്റ് നിർദ്ദേശം:</strong><br/>
+          1) <strong>Direct Update:</strong> താഴെയുള്ള ബട്ടൺ വഴി നേരിട്ട് Update നൽകുക.<br/>
+          2) <strong>പഴയ APK ഡിലീറ്റ് ചെയ്ത് ഇൻസ്റ്റാൾ ചെയ്യുക:</strong> ${u.requiresUninstall ? "ഈ വേർഷനിൽ പ്രധാന സുരക്ഷാ മാറ്റങ്ങളുള്ളതിനാൽ പഴയ APK ഫോണിൽ നിന്ന് Uninstall (ഡിലീറ്റ്) ചെയ്ത ശേഷം പുതിയത് ഇൻസ്റ്റാൾ ചെയ്യുക." : "'App not installed' എന്ന് കാണിക്കുകയോ പഴയതിൽ അപ്‌ഡേറ്റ് ആകാതെ വരികയോ ചെയ്താൽ പഴയ APK Uninstall (ഡിലീറ്റ്) ചെയ്ത ശേഷം പുതിയത് ഇൻസ്റ്റാൾ ചെയ്യുക."}
+        </div>
+        ${u.sha256 ? `<div class="info-note">🔒 <strong>APK SHA-256 Checksum:</strong><br/><code style="font-size:11px;word-break:break-all;">${esc(u.sha256)}</code></div>` : ""}
+        <a href="${safeUrl(secureUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-block">⬇️ പുതിയ APK (v${esc(u.name)}) ഡൗൺലോഡ്</a>
         <div style="display:flex;gap:8px;margin-top:12px;"><button type="button" class="btn btn-soft btn-sm" style="flex:1;" onclick="copyUpdateLink()">📋 ലിങ്ക് കോപ്പി</button>${u.force ? "" : `<button type="button" class="btn btn-outline btn-sm" style="flex:1;" onclick="closeModal()">പിന്നീട്</button>`}</div>`, u.force);
     }
     function copyUpdateLink() { if (!latestUpdateInfo?.url) return; navigator.clipboard?.writeText(latestUpdateInfo.url); showToast("ഡൗൺലോഡ് ലിങ്ക് കോപ്പി ചെയ്തു!"); }
@@ -835,6 +954,8 @@
       renderNotices(); renderGallery(); renderAccounts();
       renderClubSection("sports"); renderClubSection("arts"); renderClubSection("charity"); renderSponsors();
       renderBalavedi(); renderBooks(); renderQuoteBanner(); renderQuotesList();
+      renderWing("yuvajanavedi"); renderWing("vayojana"); renderWing("patients");
+      renderAshrayam(); renderTournaments();
     }
 
     function renderBrandAndLogo() {
@@ -1045,12 +1166,12 @@
       const item = id ? state.socialPosts.find(x => x.id === id) || {} : {};
       openModal(id ? "✏️ പോസ്റ്റ് എഡിറ്റ്" : "📸 പുതിയ ഇൻസ്റ്റാഗ്രാം/സോഷ്യൽ പോസ്റ്റ്", `
         <form onsubmit="saveSocialPostForm(event,'${esc(id)}')">
-          <div class="form-group"><label>ഫോട്ടോ തിരഞ്ഞെടുക്കുക</label><input type="file" id="spPostImg" accept="image/*" ${id ? "" : "required"} /></div>
+          <div class="form-group"><label>ഫോട്ടോ തിരഞ്ഞെടുക്കുക (വേണമെങ്കിൽ മാത്രം)</label><input type="file" id="spPostImg" accept="image/*" /></div>
           <div class="form-group"><label>വിവരണം / Caption *</label><textarea id="spPostCap" rows="3" required placeholder="#janahridaya #adoor ...">${esc(item.caption||'')}</textarea></div>
           <div class="form-group"><label>സ്ഥലം (Location)</label><input type="text" id="spPostLoc" value="${esc(item.location||'അംബേദ്കർനഗർ, പന്നിവിഴ')}" /></div>
           <div class="form-group"><label>തീയതി</label><input type="date" id="spPostDate" value="${esc(item.date||new Date().toISOString().slice(0,10))}" /></div>
-          <div class="form-group"><label>Instagram പോസ്റ്റ്/റീൽ ലിങ്ക് (ഐച്ഛികം)</label><input type="url" id="spPostIgUrl" value="${esc(item.igPostUrl||'')}" placeholder="https://www.instagram.com/p/..." /></div>
-          <div class="form-group"><label>Facebook പോസ്റ്റ് ലിങ്ക് (ഐച്ഛികം)</label><input type="url" id="spPostFbUrl" value="${esc(item.fbPostUrl||'')}" placeholder="https://www.facebook.com/..." /></div>
+          <div class="form-group"><label>Instagram പോസ്റ്റ്/റീൽ ലിങ്ക് (വേണമെങ്കിൽ മാത്രം)</label><input type="url" id="spPostIgUrl" value="${esc(item.igPostUrl||'')}" placeholder="https://www.instagram.com/p/..." /></div>
+          <div class="form-group"><label>Facebook പോസ്റ്റ് ലിങ്ക് (വേണമെങ്കിൽ മാത്രം)</label><input type="url" id="spPostFbUrl" value="${esc(item.fbPostUrl||'')}" placeholder="https://www.facebook.com/..." /></div>
           <button type="submit" class="btn btn-primary btn-block" id="spPostBtn">പോസ്റ്റ് ചെയ്യുക</button>
         </form>
       `);
@@ -1083,9 +1204,9 @@
       const el = document.getElementById("committeeList");
       if (!list.length) { el.innerHTML = `<div class="empty-state">ഭാരവാഹികളെ ചേർത്തിട്ടില്ല</div>`; return; }
       el.innerHTML = list.map(c => {
-        const ig = formatIgLink(c.instagram || "");
+        const ig = formatIgLink(c.instagram || ""), fb = formatFbLink(c.facebook || "");
         const av = c.image ? `<div class="person-avatar" onclick="viewItemPhoto('committee','${esc(c.id)}')"><img src="${safeUrl(c.image)}" alt="${esc(c.name)}" /></div>` : `<div class="person-avatar">👤</div>`;
-        return `<div class="item-card"><div class="item-top"><div class="person-row">${av}<div><div class="item-name">${esc(c.name)}</div><div class="item-sub">${esc(c.role)}</div>${c.instagram ? `<div class="item-sub" style="color:#be185d;">📸 ${esc(c.instagram)}</div>` : ""}</div></div><span class="badge badge-green">${esc(c.role)}</span></div><div class="item-actions">${c.phone ? `<a class="action-link call-link" href="tel:${esc(c.phone)}">📞 വിളിക്കുക</a><a class="action-link wa-link" target="_blank" href="https://wa.me/${waNum(c.phone)}">💬 WhatsApp</a>` : ""}${ig ? `<a class="action-link ig-link" target="_blank" href="${safeUrl(ig)}">📸 Instagram</a>` : ""}<button class="btn btn-soft btn-sm admin-only" onclick="openCommitteeModal('${esc(c.id)}')">✏️ എഡിറ്റ്</button><button class="btn btn-danger btn-sm admin-only" onclick="removeRecord('committee','${esc(c.id)}')">🗑️ നീക്കം</button></div></div>`;
+        return `<div class="item-card"><div class="item-top"><div class="person-row">${av}<div><div class="item-name">${esc(c.name)}</div><div class="item-sub">${esc(c.role)}</div>${c.instagram ? `<div class="item-sub" style="color:#be185d;">📸 ${esc(c.instagram)}</div>` : ""}</div></div><span class="badge badge-green">${esc(c.role)}</span></div><div class="item-actions">${c.phone ? `<a class="action-link call-link" href="tel:${esc(c.phone)}">📞 വിളിക്കുക</a><a class="action-link wa-link" target="_blank" href="https://wa.me/${waNum(c.phone)}">💬 WhatsApp</a>` : ""}${ig ? `<a class="action-link ig-link" target="_blank" href="${safeUrl(ig)}">📸 Instagram</a>` : ""}${fb ? `<a class="action-link fb-link" target="_blank" href="${safeUrl(fb)}">📘 Facebook</a>` : ""}<button class="btn btn-soft btn-sm admin-only" onclick="openCommitteeModal('${esc(c.id)}')">✏️ എഡിറ്റ്</button><button class="btn btn-danger btn-sm admin-only" onclick="removeRecord('committee','${esc(c.id)}')">🗑️ നീക്കം</button></div></div>`;
       }).join("");
     }
 
@@ -1096,9 +1217,9 @@
       const el = document.getElementById("membersList");
       if (!filtered.length) { el.innerHTML = `<div class="empty-state">അംഗങ്ങളെ ചേർത്തിട്ടില്ല</div>`; return; }
       el.innerHTML = filtered.map(m => {
-        const ig = formatIgLink(m.instagram || "");
+        const ig = formatIgLink(m.instagram || ""), fb = formatFbLink(m.facebook || "");
         const av = m.image ? `<div class="person-avatar" onclick="viewItemPhoto('members','${esc(m.id)}')"><img src="${safeUrl(m.image)}" alt="${esc(m.name)}" /></div>` : `<div class="person-avatar">👤</div>`;
-        return `<div class="item-card"><div class="item-top"><div class="person-row">${av}<div><div class="item-name">${esc(m.name)}</div>${m.role ? `<div class="item-sub" style="color:var(--primary-text);font-weight:600;">🎖️ ${esc(m.role)}</div>` : ""}<div class="item-sub">📍 ${esc(m.place || "വിലാസമില്ല")} ${m.joinedYear ? "• " + esc(m.joinedYear) : ""}</div><div class="item-sub">📞 ${esc(m.phone || "-")} ${m.instagram ? `• 📸 ${esc(m.instagram)}` : ""}</div></div></div>${m.bloodGroup ? `<span class="badge badge-blood">🩸 ${esc(m.bloodGroup)}</span>` : ""}</div><div class="item-actions">${m.phone ? `<a class="action-link call-link" href="tel:${esc(m.phone)}">📞 വിളിക്കുക</a><a class="action-link wa-link" target="_blank" href="https://wa.me/${waNum(m.phone)}">💬 WhatsApp</a>` : ""}${ig ? `<a class="action-link ig-link" target="_blank" href="${safeUrl(ig)}">📸 Instagram</a>` : ""}<button class="btn btn-soft btn-sm admin-only" onclick="openMemberModal('${esc(m.id)}')">✏️ എഡിറ്റ്</button><button class="btn btn-danger btn-sm admin-only" onclick="removeRecord('members','${esc(m.id)}')">🗑️ നീക്കം</button></div></div>`;
+        return `<div class="item-card"><div class="item-top"><div class="person-row">${av}<div><div class="item-name">${esc(m.name)}</div>${m.role ? `<div class="item-sub" style="color:var(--primary-text);font-weight:600;">🎖️ ${esc(m.role)}</div>` : ""}<div class="item-sub">📍 ${esc(m.place || "വിലാസമില്ല")} ${m.joinedYear ? "• " + esc(m.joinedYear) : ""}</div><div class="item-sub">📞 ${esc(m.phone || "-")} ${m.instagram ? `• 📸 ${esc(m.instagram)}` : ""}</div></div></div>${m.bloodGroup ? `<span class="badge badge-blood">🩸 ${esc(m.bloodGroup)}</span>` : ""}</div><div class="item-actions">${m.phone ? `<a class="action-link call-link" href="tel:${esc(m.phone)}">📞 വിളിക്കുക</a><a class="action-link wa-link" target="_blank" href="https://wa.me/${waNum(m.phone)}">💬 WhatsApp</a>` : ""}${ig ? `<a class="action-link ig-link" target="_blank" href="${safeUrl(ig)}">📸 Instagram</a>` : ""}${fb ? `<a class="action-link fb-link" target="_blank" href="${safeUrl(fb)}">📘 Facebook</a>` : ""}<button class="btn btn-soft btn-sm admin-only" onclick="openMemberModal('${esc(m.id)}')">✏️ എഡിറ്റ്</button><button class="btn btn-danger btn-sm admin-only" onclick="removeRecord('members','${esc(m.id)}')">🗑️ നീക്കം</button></div></div>`;
       }).join("");
     }
 
@@ -1367,14 +1488,21 @@
       } catch (err) { alert("പിശക്: " + err.message); }
     }
 
-    // ==================== പ്രശസ്ത വചനങ്ങൾ (Quotes) ====================
+    // ==================== പ്രശസ്ത വചനങ്ങൾ (Quotes + എഴുത്തുകാരുടെ ചിത്രങ്ങൾ) ====================
+    function writerSvg(authorId, name, customImg) {
+      const url = safeUrl(customImg);
+      if (url) return `<img src="${url}" alt="${esc(name)}" />`;
+      const col = WRITER_COLORS[authorId] || "#4338ca";
+      return `<svg viewBox="0 0 80 80" width="100%" height="100%"><circle cx="40" cy="40" r="40" fill="${col}22"/><path d="M16 78 C18 58,28 54,40 54 C52 54,62 58,64 78Z" fill="${col}"/><circle cx="40" cy="34" r="14" fill="#e5b28a"/><path d="M26 30 C28 16,52 16,54 30 C49 22,31 22,26 30Z" fill="#1e293b"/><circle cx="35" cy="34" r="1.5" fill="#111"/><circle cx="45" cy="34" r="1.5" fill="#111"/></svg>`;
+    }
     function getAllQuotes() {
-      return [...FAMOUS_QUOTES, ...(state.customQuotes || []).map(q => ({ text: q.text, author: q.author || "ക്ലബ്", source: "നമ്മുടെ Quote", id: q.id }))];
+      return [...FAMOUS_QUOTES, ...(state.customQuotes || []).map(q => ({ text: q.text, author: q.author || "ക്ലബ്", image: q.image || "", source: "നമ്മുടെ Quote", id: q.id }))];
     }
     function renderQuoteBanner() {
       const list = getAllQuotes(); if (!list.length) return;
       quoteIndex = quoteIndex % list.length;
       const q = list[quoteIndex];
+      document.querySelectorAll(".bannerWriterImg").forEach(el => el.innerHTML = writerSvg(q.authorId, q.author, q.image));
       document.querySelectorAll(".quoteSourceLabel").forEach(el => el.textContent = q.source || "പ്രശസ്ത വചനം");
       document.querySelectorAll(".quoteTextLabel").forEach(el => el.textContent = `“${q.text}”`);
       document.querySelectorAll(".quoteAuthorLabel").forEach(el => el.textContent = `— ${q.author}`);
@@ -1382,20 +1510,24 @@
     function nextQuote() { quoteIndex++; renderQuoteBanner(); }
     async function addCustomQuote(e) {
       e.preventDefault();
-      const txtEl = document.getElementById("qInputText"), autEl = document.getElementById("qInputAuthor");
+      const txtEl = document.getElementById("qInputText"), autEl = document.getElementById("qInputAuthor"), imgEl = document.getElementById("qInputImg");
       const text = (txtEl?.value || "").trim(), author = (autEl?.value || "").trim();
       if (!text) return;
-      try { await saveRecord("customQuotes", { text, author, createdAt: Date.now() }); txtEl.value = ""; autEl.value = ""; showToast("Quote ചേർത്തു!"); }
-      catch (err) { alert("പിശക്: " + err.message); }
+      try {
+        const f = imgEl?.files?.[0];
+        const image = f ? await compressImage(f, 360, 0.78, false) : "";
+        await saveRecord("customQuotes", { text, author, image, createdAt: Date.now() });
+        txtEl.value = ""; autEl.value = ""; if (imgEl) imgEl.value = ""; showToast("Quote ചേർത്തു!");
+      } catch (err) { showToast("പിശക്: " + err.message); }
     }
     function renderQuotesList() {
       const el = document.getElementById("quotesList");
       if (el) {
         const list = state.customQuotes || [];
-        el.innerHTML = !list.length ? `<div class="empty-state">സ്വന്തമായി Quotes ചേർത്തിട്ടില്ല</div>` : list.map(q => `<div class="item-card"><div class="item-name">“${esc(q.text)}”</div><div class="item-sub">— ${esc(q.author || "ക്ലബ്")}</div><div class="item-actions admin-only"><button class="btn btn-danger btn-sm" onclick="removeRecord('customQuotes','${esc(q.id)}')">🗑️ നീക്കം</button></div></div>`).join("");
+        el.innerHTML = !list.length ? `<div class="empty-state">സ്വന്തമായി Quotes ചേർത്തിട്ടില്ല</div>` : list.map(q => `<div class="item-card"><div class="quote-row"><div class="writer-avatar">${writerSvg("", q.author || "ക്ലബ്", q.image)}</div><div style="flex:1;"><div class="item-name">“${esc(q.text)}”</div><div class="item-sub">— ${esc(q.author || "ക്ലബ്")}</div></div><div class="admin-only"><button class="btn btn-danger btn-sm" onclick="removeRecord('customQuotes','${esc(q.id)}')">🗑️</button></div></div></div>`).join("");
       }
       const famEl = document.getElementById("famousQuotesList");
-      if (famEl) famEl.innerHTML = FAMOUS_QUOTES.map(q => `<div class="item-card"><div class="item-name">“${esc(q.text)}”</div><div class="item-sub">— ${esc(q.author)}</div></div>`).join("");
+      if (famEl) famEl.innerHTML = FAMOUS_QUOTES.map(q => `<div class="item-card"><div class="quote-row"><div class="writer-avatar">${writerSvg(q.authorId, q.author, "")}</div><div style="flex:1;"><div class="item-name">“${esc(q.text)}”</div><div class="item-sub">— ${esc(q.author)}</div></div></div></div>`).join("");
     }
 
     // ==================== ഗ്രന്ഥശാല (Books) ====================
@@ -1570,8 +1702,20 @@
 
     // ==================== Admin & Auth ====================
     function handleAdminClick() {
-      if (isAdmin) { openAccountSettingsModal(); return; }
+      if (isAdmin) {
+        if (state.settings.securityPin && !pinUnlocked) {
+          openModal("🔒 സെക്യൂരിറ്റി PIN നൽകുക", `<form onsubmit="verifyAdminPin(event)"><div class="form-group"><label>Admin Security PIN (4-6 അക്കം)</label><input type="password" id="pinChkInput" maxlength="6" inputmode="numeric" required placeholder="PIN നൽകുക" /></div><button type="submit" class="btn btn-primary btn-block">തുറക്കുക</button></form>`);
+          return;
+        }
+        openAccountSettingsModal(); return;
+      }
       openModal("🔐 Admin ലോഗിൻ", `<form onsubmit="submitFirebaseLogin(event)"><div class="form-group"><label>ഇമെയിൽ (Login ID)</label><input type="email" id="loginEmail" required placeholder="admin@gmail.com" /></div><div class="form-group"><label>പാസ്‌വേഡ് (Password)</label><input type="password" id="loginPass" required placeholder="••••••••" /></div><button type="submit" class="btn btn-navy btn-block" id="loginSubmitBtn">ലോഗിൻ ചെയ്യുക</button><div style="text-align:center;margin-top:12px;"><button type="button" class="link-btn" onclick="openForgotPasswordModal()">🔑 പാസ്‌വേഡ് മറന്നോ?</button></div></form>`);
+    }
+    function verifyAdminPin(e) {
+      e.preventDefault();
+      if (document.getElementById("pinChkInput").value.trim() === String(state.settings.securityPin || "")) {
+        pinUnlocked = true; sessionStorage.setItem("jhk_pin_ok", "1"); closeModal(); openAccountSettingsModal();
+      } else { showToast("❌ തെറ്റായ PIN!"); }
     }
     async function submitFirebaseLogin(e) {
       e.preventDefault(); const btn = document.getElementById("loginSubmitBtn"); btn.disabled = true; btn.textContent = "ലോഗിൻ ചെയ്യുന്നു...";
@@ -1592,7 +1736,8 @@
       const s = state.settings;
       openModal("⚙️ Admin അക്കൗണ്ട് & അപ്‌ഡേറ്റ് സെറ്റിംഗ്സ്", `
         <div class="info-note">Login ID: <strong>${esc(user.email || "")}</strong><br/>ഇപ്പോഴത്തെ APK വേർഷൻ: <strong>v${esc(APP_VERSION_NAME)} (Build #${APP_VERSION_CODE})</strong></div>
-        <div class="card" style="padding:12px;margin-bottom:12px;"><div style="font-weight:700;font-size:14px;color:var(--heading);margin-bottom:6px;">🚀 പുതിയ APK അപ്‌ഡേറ്റ് (എല്ലാവർക്കും നോട്ടിഫിക്കേഷൻ)</div><form onsubmit="saveUpdateSettings(event)"><div class="form-group"><label>പുതിയ Build നമ്പർ *</label><input type="number" id="upCode" value="${esc(s.updateVersionCode || APP_VERSION_CODE || '')}" required /></div><div class="form-group"><label>വേർഷൻ പേര്</label><input type="text" id="upName" value="${esc(s.updateVersionName || '')}" placeholder="1.0.13" /></div><div class="form-group"><label>APK ലിങ്ക് (ശൂന്യമാക്കിയാൽ GitHub Release എടുക്കും)</label><input type="url" id="upUrl" value="${esc(s.updateApkUrl || '')}" placeholder="${DEFAULT_APK_URL}" /></div><div class="form-group"><label>പുതിയ മാറ്റങ്ങൾ</label><textarea id="upNotes" rows="2">${esc(s.updateNotes || '')}</textarea></div><div class="form-group"><label><input type="checkbox" id="upForce" ${s.forceUpdate?'checked':''} style="width:auto;margin-right:6px;" /> നിർബന്ധമായും അപ്‌ഡേറ്റ് ചെയ്യണം</label></div><button type="submit" class="btn btn-primary btn-block">💾 സേവ് ചെയ്ത് എല്ലാവർക്കും അലേർട്ട് അയക്കുക</button></form></div>
+        <div class="card" style="padding:12px;margin-bottom:12px;"><div style="font-weight:700;font-size:14px;color:var(--heading);margin-bottom:6px;">🚀 പുതിയ APK അപ്‌ഡേറ്റ് (എല്ലാവർക്കും നോട്ടിഫിക്കേഷൻ)</div><form onsubmit="saveUpdateSettings(event)"><div class="form-group"><label>പുതിയ Build നമ്പർ *</label><input type="number" id="upCode" value="${esc(s.updateVersionCode || APP_VERSION_CODE || '')}" required /></div><div class="form-group"><label>വേർഷൻ പേര്</label><input type="text" id="upName" value="${esc(s.updateVersionName || '')}" placeholder="1.0.13" /></div><div class="form-group"><label>HTTPS APK ലിങ്ക് (ശൂന്യമാക്കിയാൽ GitHub Release എടുക്കും)</label><input type="url" id="upUrl" value="${esc(s.updateApkUrl || '')}" placeholder="${DEFAULT_APK_URL}" /></div><div class="form-group"><label>APK SHA-256 Checksum (സുരക്ഷാ വെരിഫിക്കേഷൻ)</label><input type="text" id="upSha" value="${esc(s.updateSha256 || '')}" placeholder="SHA-256 ഹാഷ്" /></div><div class="form-group"><label>പുതിയ മാറ്റങ്ങൾ</label><textarea id="upNotes" rows="2">${esc(s.updateNotes || '')}</textarea></div><div class="form-group"><label><input type="checkbox" id="upForce" ${s.forceUpdate?'checked':''} style="width:auto;margin-right:6px;" /> നിർബന്ധമായും അപ്‌ഡേറ്റ് ചെയ്യണം</label></div><div class="form-group"><label><input type="checkbox" id="upUninst" ${s.updateRequiresUninstall?'checked':''} style="width:auto;margin-right:6px;" /> പഴയ APK ഡിലീറ്റ് ചെയ്ത് പുതിയത് ഇൻസ്റ്റാൾ ചെയ്യാൻ അറിയിക്കുക</label></div><button type="submit" class="btn btn-primary btn-block">💾 സേവ് ചെയ്ത് എല്ലാവർക്കും അലേർട്ട് അയക്കുക</button></form></div>
+        <div class="card" style="padding:12px;margin-bottom:12px;"><div style="font-weight:700;font-size:14px;color:var(--heading);margin-bottom:6px;">🛡️ ശക്തമായ ആപ്പ് സെക്യൂരിറ്റി (PIN Lock)</div><form onsubmit="saveSecurityPinForm(event)"><div class="form-group"><label>Admin Lock PIN (4-6 അക്കം)</label><input type="password" id="secPinInput" maxlength="6" inputmode="numeric" value="${esc(s.securityPin || '')}" placeholder="ഉദാ: 1234 (ഒഴിച്ചിട്ടാൽ ലോക്ക് വേണ്ട)" /></div><button type="submit" class="btn btn-navy btn-block">🔒 സെക്യൂരിറ്റി PIN സേവ് ചെയ്യുക</button></form></div>
         <div class="card" style="padding:12px;margin-bottom:12px;"><div style="font-weight:700;font-size:14px;color:var(--heading);margin-bottom:8px;">🔑 പാസ്‌വേഡ് മാറ്റുക</div><form onsubmit="submitChangePassword(event)"><div class="form-group"><label>നിലവിലെ പാസ്‌വേഡ് *</label><input type="password" id="cpCurrent" required /></div><div class="form-group"><label>പുതിയ പാസ്‌വേഡ് *</label><input type="password" id="cpNew" required minlength="6" /></div><button type="submit" class="btn btn-primary btn-block" id="cpBtn">പാസ്‌വേഡ് മാറ്റുക</button></form></div>
         <div class="card" style="padding:12px;margin-bottom:12px;"><div style="font-weight:700;font-size:14px;color:var(--heading);margin-bottom:8px;">📧 Login ID (ഇമെയിൽ) മാറ്റുക</div><form onsubmit="submitChangeEmail(event)"><div class="form-group"><label>പുതിയ ഇമെയിൽ *</label><input type="email" id="ceNew" required /></div><div class="form-group"><label>നിലവിലെ പാസ്‌വേഡ് *</label><input type="password" id="cePass" required /></div><button type="submit" class="btn btn-navy btn-block" id="ceBtn">Login ID മാറ്റുക</button></form></div>
         <div class="card" style="padding:12px;margin-bottom:12px;"><div style="font-weight:700;font-size:14px;color:var(--heading);margin-bottom:6px;">🎬 വീഡിയോ അപ്‌ലോഡ് (Cloudinary)</div><form onsubmit="saveCloudForm(event)"><div class="form-group"><label>Cloud Name</label><input type="text" id="clName" value="${esc(s.cloudinaryCloud || '')}" /></div><div class="form-group"><label>Upload Preset</label><input type="text" id="clPreset" value="${esc(s.cloudinaryPreset || '')}" /></div><button type="submit" class="btn btn-soft btn-block">സേവ് ചെയ്യുക</button></form></div>
@@ -1600,17 +1745,27 @@
     }
     async function saveUpdateSettings(e) {
       e.preventDefault();
+      const apkUrl = document.getElementById("upUrl").value.trim();
+      if (apkUrl && !/^https:\/\//i.test(apkUrl)) { showToast("സുരക്ഷയ്ക്കായി HTTPS ലിങ്ക് മാത്രം നൽകുക!"); return; }
       try {
         await saveClubSettings({
           updateVersionCode: Number(document.getElementById("upCode").value) || 0,
           updateVersionName: document.getElementById("upName").value.trim(),
-          updateApkUrl: document.getElementById("upUrl").value.trim(),
+          updateApkUrl: apkUrl,
+          updateSha256: document.getElementById("upSha").value.trim(),
           updateNotes: document.getElementById("upNotes").value.trim(),
           forceUpdate: document.getElementById("upForce").checked,
+          updateRequiresUninstall: document.getElementById("upUninst").checked,
           updateNotifiedAt: Date.now()
         });
-        showToast("അപ്‌ഡേറ്റ് വിവരങ്ങളും നോട്ടിഫിക്കേഷനും അയച്ചു!");
-      } catch (err) { alert("പിശക്: " + err.message); }
+        showToast("അപ്‌ഡേറ്റ് വിവരങ്ങളും Uninstall/Install നോട്ടിഫിക്കേഷനും അയച്ചു!");
+      } catch (err) { showToast("പിശക്: " + err.message); }
+    }
+    async function saveSecurityPinForm(e) {
+      e.preventDefault();
+      const pin = document.getElementById("secPinInput").value.replace(/\D/g, "");
+      try { await saveClubSettings({ securityPin: pin }); showToast(pin ? "🔒 സെക്യൂരിറ്റി PIN സേവ് ചെയ്തു!" : "സെക്യൂരിറ്റി PIN നീക്കം ചെയ്തു!"); }
+      catch (err) { showToast("പിശക്: " + err.message); }
     }
     async function submitChangePassword(e) {
       e.preventDefault(); const user = auth.currentUser, btn = document.getElementById("cpBtn"); btn.disabled = true; btn.textContent = "മാറ്റുന്നു...";
@@ -1714,7 +1869,8 @@
           <div class="form-group"><label>പേര് *</label><input type="text" id="cName" value="${esc(item.name||'')}" required /></div>
           <div class="form-group"><label>സ്ഥാനം *</label><input type="text" id="cRole" value="${esc(item.role||'')}" required /></div>
           <div class="form-group"><label>ഫോൺ / WhatsApp</label><input type="tel" id="cPhone" value="${esc(item.phone||'')}" /></div>
-          <div class="form-group"><label>Instagram ID / ലിങ്ക് (ഐച്ഛികം)</label><input type="text" id="cIg" value="${esc(item.instagram||'')}" placeholder="@username അല്ലെങ്കിൽ ലിങ്ക്" /></div>
+          <div class="form-group"><label>Instagram ID / ലിങ്ക് (വേണമെങ്കിൽ മാത്രം)</label><input type="text" id="cIg" value="${esc(item.instagram||'')}" placeholder="നിർബന്ധമില്ല" /></div>
+          <div class="form-group"><label>Facebook ലിങ്ക് (വേണമെങ്കിൽ മാത്രം)</label><input type="text" id="cFb" value="${esc(item.facebook||'')}" placeholder="നിർബന്ധമില്ല" /></div>
           <div class="form-group"><label>ക്രമം</label><input type="number" id="cOrder" value="${esc(item.order||1)}" /></div>
           <button type="submit" class="btn btn-primary btn-block" id="cSaveBtn">സേവ് ചെയ്യുക</button>
         </form>
@@ -1724,7 +1880,7 @@
       e.preventDefault(); const btn = document.getElementById("cSaveBtn"); btn.disabled = true; btn.textContent = "സേവ് ചെയ്യുന്നു...";
       try {
         const old = id ? state.committee.find(x => x.id === id) || {} : {};
-        const obj = { name: document.getElementById("cName").value.trim(), role: document.getElementById("cRole").value.trim(), phone: document.getElementById("cPhone").value.trim(), instagram: document.getElementById("cIg").value.trim(), order: Number(document.getElementById("cOrder").value) || 99, image: old.image || "" };
+        const obj = { name: document.getElementById("cName").value.trim(), role: document.getElementById("cRole").value.trim(), phone: document.getElementById("cPhone").value.trim(), instagram: document.getElementById("cIg").value.trim(), facebook: (document.getElementById("cFb")?.value || "").trim(), order: Number(document.getElementById("cOrder").value) || 99, image: old.image || "" };
         const file = document.getElementById("cImg").files[0]; if (file) obj.image = await compressImage(file, 360, 0.78, false);
         if (id) obj.id = id;
         await saveRecord("committee", obj); closeModal(); showToast("സേവ് ചെയ്തു!");
@@ -1740,7 +1896,8 @@
           <div class="form-group"><label>പേര് *</label><input type="text" id="mName" value="${esc(item.name||'')}" required /></div>
           <div class="form-group"><label>സ്ഥാനം / വിഭാഗം (ഐച്ഛികം)</label><input type="text" id="mRole" value="${esc(item.role||'')}" placeholder="ഉദാ: കമ്മിറ്റി മെമ്പർ / അംഗം" /></div>
           <div class="form-group"><label>ഫോൺ / WhatsApp *</label><input type="tel" id="mPhone" value="${esc(item.phone||'')}" required /></div>
-          <div class="form-group"><label>Instagram ID / ലിങ്ക് (ഐച്ഛികം)</label><input type="text" id="mIg" value="${esc(item.instagram||'')}" placeholder="@username അല്ലെങ്കിൽ ലിങ്ക്" /></div>
+          <div class="form-group"><label>Instagram ID / ലിങ്ക് (വേണമെങ്കിൽ മാത്രം)</label><input type="text" id="mIg" value="${esc(item.instagram||'')}" placeholder="നിർബന്ധമില്ല" /></div>
+          <div class="form-group"><label>Facebook ലിങ്ക് (വേണമെങ്കിൽ മാത്രം)</label><input type="text" id="mFb" value="${esc(item.facebook||'')}" placeholder="നിർബന്ധമില്ല" /></div>
           <div class="form-group"><label>ബ്ലഡ് ഗ്രൂപ്പ്</label><select id="mBlood">${bgs.map(b=>`<option value="${b}" ${item.bloodGroup===b?'selected':''}>${b||'തിരഞ്ഞെടുക്കുക'}</option>`).join("")}</select></div>
           <div class="form-group"><label>സ്ഥലം</label><input type="text" id="mPlace" value="${esc(item.place||'')}" /></div>
           <div class="form-group"><label>ചേർന്ന വർഷം</label><input type="text" id="mYear" value="${esc(item.joinedYear||'2026')}" /></div>
@@ -1752,7 +1909,7 @@
       e.preventDefault(); const btn = document.getElementById("mSaveBtn"); btn.disabled = true; btn.textContent = "സേവ് ചെയ്യുന്നു...";
       try {
         const old = id ? state.members.find(x => x.id === id) || {} : {};
-        const obj = { name: document.getElementById("mName").value.trim(), role: document.getElementById("mRole").value.trim(), phone: document.getElementById("mPhone").value.trim(), instagram: document.getElementById("mIg").value.trim(), bloodGroup: document.getElementById("mBlood").value, place: document.getElementById("mPlace").value.trim(), joinedYear: document.getElementById("mYear").value.trim(), image: old.image || "" };
+        const obj = { name: document.getElementById("mName").value.trim(), role: document.getElementById("mRole").value.trim(), phone: document.getElementById("mPhone").value.trim(), instagram: document.getElementById("mIg").value.trim(), facebook: (document.getElementById("mFb")?.value || "").trim(), bloodGroup: document.getElementById("mBlood").value, place: document.getElementById("mPlace").value.trim(), joinedYear: document.getElementById("mYear").value.trim(), image: old.image || "" };
         const file = document.getElementById("mImg").files[0]; if (file) obj.image = await compressImage(file, 360, 0.78, false);
         if (id) obj.id = id;
         await saveRecord("members", obj); closeModal(); showToast("സേവ് ചെയ്തു!");
@@ -1764,16 +1921,18 @@
 
     function openGalleryModal() {
       const hasCloud = !!(state.settings.cloudinaryCloud && state.settings.cloudinaryPreset);
-      openModal("🖼️ ഫോട്ടോ / 🎬 വീഡിയോ ചേർക്കുക", `<form onsubmit="saveGalleryForm(event)"><div class="form-group"><label>തരം</label><select id="gMediaType" onchange="toggleGalleryInputs()"><option value="image">🖼️ ഫോട്ടോ</option><option value="video">🎬 വീഡിയോ</option></select></div><div id="gImageWrap" class="form-group"><label>ഫോട്ടോ തിരഞ്ഞെടുക്കുക *</label><input type="file" id="gFile" accept="image/*" required /></div><div id="gVideoWrap" style="display:none;"><div class="info-note">YouTube ലിങ്ക് വഴി എത്ര വലിയ വീഡിയോയും ചേർക്കാം. ${hasCloud?'Cloudinary സജ്ജമാണ്.':'ഫോണിൽ നിന്ന് 650 KB വരെയുള്ള വീഡിയോ നേരിട്ടും, വലിയ വീഡിയോകൾ Cloudinary വഴിയും അപ്‌ലോഡ് ചെയ്യാം.'}</div><div class="form-group"><label>YouTube / Video ലിങ്ക്</label><input type="url" id="gVideoUrl" placeholder="https://youtu.be/... അല്ലെങ്കിൽ .mp4" /></div><div class="form-group"><label>അല്ലെങ്കിൽ ഫോൺ ഗാലറിയിൽ നിന്ന് വീഡിയോ</label><input type="file" id="gVideoFile" accept="video/*" /></div></div><div class="form-group"><label>തലക്കെട്ട് *</label><input type="text" id="gTitle" required /></div><div class="form-group"><label>തീയതി</label><input type="date" id="gDate" value="${new Date().toISOString().slice(0,10)}" /></div><button type="submit" class="btn btn-primary btn-block" id="gSubmitBtn">അപ്‌ലോഡ് ചെയ്യുക</button></form>`);
+      openModal("🖼️ ഫോട്ടോ / 🎬 വീഡിയോ ചേർക്കുക", `<form onsubmit="saveGalleryForm(event)"><div class="form-group"><label>തരം</label><select id="gMediaType" onchange="toggleGalleryInputs()"><option value="image">🖼️ ഫോട്ടോ</option><option value="video">🎬 വീഡിയോ</option></select></div><div id="gImageWrap" class="form-group"><label>ഫോട്ടോ തിരഞ്ഞെടുക്കുക *</label><input type="file" id="gFile" accept="image/*" required /></div><div id="gVideoWrap" style="display:none;"><div class="info-note">YouTube ലിങ്ക് വഴി എത്ര വലിയ വീഡിയോയും ചേർക്കാം. ${hasCloud?'Cloudinary സജ്ജമാണ്.':'ഫോണിൽ നിന്ന് 650 KB വരെയുള്ള വീഡിയോ നേരിട്ടും, വലിയ വീഡിയോകൾ Cloudinary വഴിയും അപ്‌ലോഡ് ചെയ്യാം.'}</div><div class="form-group"><label>YouTube / Video ലിങ്ക്</label><input type="url" id="gVideoUrl" placeholder="https://youtu.be/... അല്ലെങ്കിൽ .mp4" /></div><div class="form-group"><label>അല്ലെങ്കിൽ ഫോൺ ഗാലറിയിൽ നിന്ന് വീഡിയോ</label><input type="file" id="gVideoFile" accept="video/*" /></div></div><div class="form-group"><label>തലക്കെട്ട് *</label><input type="text" id="gTitle" required /></div><div class="form-group"><label>തീയതി</label><input type="date" id="gDate" value="${new Date().toISOString().slice(0,10)}" /></div><div class="form-group"><label>Instagram ലിങ്ക് (വേണമെങ്കിൽ മാത്രം)</label><input type="url" id="gIgUrl" placeholder="നിർബന്ധമില്ല" /></div><div class="form-group"><label>Facebook ലിങ്ക് (വേണമെങ്കിൽ മാത്രം)</label><input type="url" id="gFbUrl" placeholder="നിർബന്ധമില്ല" /></div><button type="submit" class="btn btn-primary btn-block" id="gSubmitBtn">അപ്‌ലോഡ് ചെയ്യുക</button></form>`);
     }
     function toggleGalleryInputs() { const isVid = document.getElementById("gMediaType").value === "video"; document.getElementById("gImageWrap").style.display = isVid ? "none" : "block"; document.getElementById("gVideoWrap").style.display = isVid ? "block" : "none"; document.getElementById("gFile").required = !isVid; }
     async function saveGalleryForm(e) {
       e.preventDefault(); const mediaType = document.getElementById("gMediaType").value, btn = document.getElementById("gSubmitBtn"); btn.disabled = true; btn.textContent = "അപ്‌ലോഡ് ചെയ്യുന്നു...";
       try {
         const title = document.getElementById("gTitle").value.trim(), date = document.getElementById("gDate").value;
+        const instagramUrl = (document.getElementById("gIgUrl")?.value || "").trim();
+        const facebookUrl = (document.getElementById("gFbUrl")?.value || "").trim();
         if (mediaType === "image") {
           const file = document.getElementById("gFile").files[0]; if (!file) throw new Error("ഫോട്ടോ തിരഞ്ഞെടുക്കുക");
-          await saveRecord("gallery", { mediaType: "image", title, date, image: await compressImage(file, 800, 0.72, false), createdAt: Date.now() });
+          await saveRecord("gallery", { mediaType: "image", title, date, instagramUrl, facebookUrl, image: await compressImage(file, 800, 0.72, false), createdAt: Date.now() });
         } else {
           let videoUrl = document.getElementById("gVideoUrl").value.trim(); const vFile = document.getElementById("gVideoFile").files[0];
           if (!videoUrl && !vFile) throw new Error("വീഡിയോ ലിങ്ക് നൽകുകയോ ഫയൽ തിരഞ്ഞെടുക്കുകയോ ചെയ്യുക.");
@@ -1781,7 +1940,7 @@
             if (state.settings.cloudinaryCloud && state.settings.cloudinaryPreset) videoUrl = await uploadToCloudinary(vFile, state.settings.cloudinaryCloud, state.settings.cloudinaryPreset);
             else { if (vFile.size > 650 * 1024) throw new Error("650 KB-യിൽ കൂടുതൽ വലിപ്പമുള്ള വീഡിയോ നേരിട്ട് സേവ് ചെയ്യാനാകില്ല. YouTube ലിങ്ക് നൽകുക."); videoUrl = await fileToBase64(vFile); }
           }
-          await saveRecord("gallery", { mediaType: "video", title, date, videoUrl, createdAt: Date.now() });
+          await saveRecord("gallery", { mediaType: "video", title, date, instagramUrl, facebookUrl, videoUrl, createdAt: Date.now() });
         }
         closeModal(); showToast("ഗാലറിയിൽ ചേർത്തു!");
       } catch (err) { alert(err.message); btn.disabled = false; btn.textContent = "അപ്‌ലോഡ് ചെയ്യുക"; }
@@ -1792,7 +1951,7 @@
         const ytId = extractYouTubeId(g.videoUrl || "");
         const player = ytId ? `<iframe class="video-embed" src="https://www.youtube.com/embed/${esc(ytId)}?autoplay=1" allowfullscreen allow="autoplay"></iframe>` : `<video src="${safeUrl(g.videoUrl)}" controls autoplay playsinline style="width:100%;max-height:70vh;border-radius:12px;background:#000;"></video>`;
         openModal(esc(g.title || "വീഡിയോ"), `${player}<p style="margin-top:10px;font-size:12px;color:var(--muted);">📅 ${esc(g.date || "")}</p>`);
-      } else { openModal(esc(g.title || "ഫോട്ടോ"), `<img src="${safeUrl(g.image)}" style="width:100%;border-radius:12px;display:block;" /><p style="margin-top:10px;font-size:12px;color:var(--muted);">📅 ${esc(g.date || "")}</p>`); }
+      } else { openModal(esc(g.title || "ഫോട്ടോ"), `<img src="${safeUrl(g.image)}" style="width:100%;border-radius:12px;display:block;" /><p style="margin-top:10px;font-size:12px;color:var(--muted);">📅 ${esc(g.date || "")}</p><div style="display:flex;gap:8px;margin-top:8px;">${g.instagramUrl?`<a class="action-link ig-link" target="_blank" href="${safeUrl(formatIgLink(g.instagramUrl))}">📸 IG</a>`:""}${g.facebookUrl?`<a class="action-link fb-link" target="_blank" href="${safeUrl(formatFbLink(g.facebookUrl))}">📘 FB</a>`:""}</div>`); }
     }
     function viewItemPhoto(col, id) { const item = (state[col] || []).find(x => x.id === id); if (!item || !item.image) return; openModal(esc(item.title || item.name || "ഫോട്ടോ"), `<img src="${safeUrl(item.image)}" style="width:100%;border-radius:12px;display:block;" />`); }
 
@@ -1814,6 +1973,7 @@
     function switchTab(tab) {
       closeDrawer();
       currentTab = tab;
+      document.body.setAttribute("data-opt", tab);
       document.body.classList.toggle("balavedi-theme", tab === "balavedi");
       const curTheme = getCurrentTheme();
       document.getElementById("metaThemeColor").setAttribute("content", tab === "balavedi" ? "#ec4899" : (curTheme.navy || "#0a2540"));
@@ -1855,8 +2015,200 @@
         reader.readAsDataURL(file);
       });
     }
+
+    // ==================== യുവജനവേദി / വയോജന പരിപാലനം / രോഗികൾക്കായുള്ള സഹായം ====================
+    const WING_META = {
+      yuvajanavedi: { title:"🧑 യുവജനവേദി", cls:"youth", sub:"പേര്, ഡീറ്റെയിൽസ്, പ്രവർത്തനങ്ങൾ, സന്നദ്ധ സേവനം", cats:["യുവജന അംഗം","സന്നദ്ധപ്രവർത്തനം","തൊഴിൽ പരിശീലനം","ഭാരവാഹി"] },
+      vayojana: { title:"👴 വയോജന പരിപാലനം", cls:"senior", sub:"മുതിർന്ന പൗരന്മാരുടെ പേര്, ഡീറ്റെയിൽസ് & കെയർ സേവനങ്ങൾ", cats:["ഹോം കെയർ","മെഡിക്കൽ ക്യാമ്പ്","പെൻഷൻ സഹായം","സാന്ത്വന സന്ദർശനം"] },
+      patients: { title:"🏥 രോഗികൾക്കായുള്ള സഹായം", cls:"patient", sub:"രോഗികളുടെ പേര്, ചികിത്സാ ഡീറ്റെയിൽസ് & സഹായ വിവരങ്ങൾ", cats:["ചികിത്സാ ധനസഹായം","മരുന്ന് വിതരണം","ഡയാലിസിസ് / പാലിയേറ്റീവ്","രക്തദാനം"] }
+    };
+    function renderWing(wing) {
+      const m = WING_META[wing], el = document.getElementById("sec-" + wing); if (!el) return;
+      const list = (state.wings || []).filter(w => w.wing === wing).sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
+      el.innerHTML = `
+        <div class="opt-hero ${m.cls}">
+          <div><h2>${m.title}</h2><p>${m.sub}</p></div>
+          <button class="btn btn-sm" style="background:rgba(255,255,255,0.22);color:#fff;" onclick="openWingModal('${wing}')">+ പേര് & ഡീറ്റെയിൽസ്</button>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">രേഖകൾ (${list.length})</div><button class="btn btn-primary btn-sm" onclick="openWingModal('${wing}')">+ ചേർക്കുക</button></div>
+          ${!list.length ? `<div class="empty-state">ഇതുവരെ പേരുകളും ഡീറ്റെയിൽസും ചേർത്തിട്ടില്ല</div>` : list.map(x => `
+            <div class="item-card">
+              <div class="item-top">
+                <div><div class="item-name">${esc(x.name)}</div><div class="item-sub">${esc(x.category)} ${x.place ? "• " + esc(x.place) : ""} ${x.date ? "• " + esc(x.date) : ""}</div></div>
+                <span class="badge badge-navy">${esc(x.category)}</span>
+              </div>
+              <p style="font-size:13px;color:var(--text-soft);margin-top:8px;white-space:pre-line;">${esc(x.details)}</p>
+              ${x.image ? `<img src="${safeUrl(x.image)}" class="item-thumb" />` : ""}
+              <div class="item-actions">
+                ${x.phone ? `<a class="action-link call-link" href="tel:${esc(x.phone)}">📞 വിളിക്കുക</a><a class="action-link wa-link" target="_blank" href="https://wa.me/${waNum(x.phone)}">💬 WhatsApp</a>` : ""}
+                ${x.instagram ? `<a class="action-link ig-link" target="_blank" href="${safeUrl(formatIgLink(x.instagram))}">📸 IG</a>` : ""}
+                ${x.facebook ? `<a class="action-link fb-link" target="_blank" href="${safeUrl(formatFbLink(x.facebook))}">📘 FB</a>` : ""}
+                <button class="btn btn-danger btn-sm admin-only" onclick="removeWing('${esc(x.id)}')">🗑️ നീക്കം</button>
+              </div>
+            </div>
+          `).join("")}
+        </div>`;
+    }
+    function openWingModal(wing) {
+      const m = WING_META[wing];
+      openModal(`${m.title} — പേര് & ഡീറ്റെയിൽസ്`, `
+        <form onsubmit="saveWingForm(event,'${wing}')">
+          <div class="form-group"><label>പേര് *</label><input type="text" id="wgName" required placeholder="പേര് നൽകുക" /></div>
+          <div class="form-group"><label>ഡീറ്റെയിൽസ് / വിവരണം *</label><textarea id="wgDetails" rows="3" required placeholder="പൂർണ്ണ വിവരങ്ങൾ..."></textarea></div>
+          <div class="form-group"><label>വിഭാഗം</label><select id="wgCat">${m.cats.map(c=>`<option value="${c}">${c}</option>`).join("")}</select></div>
+          <div class="form-group"><label>ഫോൺ / WhatsApp</label><input type="tel" id="wgPhone" /></div>
+          <div class="form-group"><label>സ്ഥലം</label><input type="text" id="wgPlace" /></div>
+          <div class="form-group"><label>Instagram ലിങ്ക് (വേണമെങ്കിൽ മാത്രം)</label><input type="text" id="wgIg" placeholder="നിർബന്ധമില്ല" /></div>
+          <div class="form-group"><label>Facebook ലിങ്ക് (വേണമെങ്കിൽ മാത്രം)</label><input type="text" id="wgFb" placeholder="നിർബന്ധമില്ല" /></div>
+          <div class="form-group"><label>ഫോട്ടോ (വേണമെങ്കിൽ)</label><input type="file" id="wgImg" accept="image/*" /></div>
+          <button type="submit" class="btn btn-primary btn-block">സേവ് ചെയ്യുക</button>
+        </form>`);
+    }
+    async function saveWingForm(e, wing) {
+      e.preventDefault();
+      const f = document.getElementById("wgImg").files[0];
+      const obj = { wing, name:document.getElementById("wgName").value.trim(), details:document.getElementById("wgDetails").value.trim(), category:document.getElementById("wgCat").value, phone:document.getElementById("wgPhone").value.trim(), place:document.getElementById("wgPlace").value.trim(), instagram:document.getElementById("wgIg").value.trim(), facebook:document.getElementById("wgFb").value.trim(), date:new Date().toISOString().slice(0,10), image:f ? await compressImage(f, 700, 0.72, false) : "", createdAt:Date.now() };
+      obj.id = "local-" + Date.now();
+      state.wings.unshift(obj); saveLS("jhk_wings", state.wings);
+      if (isAdmin) try { const { id, ...rest } = obj; await db.collection("wings").add(rest); } catch {}
+      closeModal(); renderAll(); showToast("സേവ് ചെയ്തു!");
+    }
+    async function removeWing(id) {
+      state.wings = state.wings.filter(x => x.id !== id); saveLS("jhk_wings", state.wings);
+      if (isAdmin && !id.startsWith("local-")) try { await db.collection("wings").doc(id).delete(); } catch {}
+      renderAll(); showToast("നീക്കം ചെയ്തു!");
+    }
+
+    // ==================== ആശ്രയം (ഹെൽപ്പ്‌ലൈൻ) ====================
+    function renderAshrayam() {
+      const el = document.getElementById("sec-ashrayam"); if (!el) return;
+      const all = [...(state.helplines || []), ...DEFAULT_HELPLINES];
+      el.innerHTML = `
+        <div class="opt-hero ashrayam">
+          <div><h2>🆘 ആശ്രയം — ഹെൽപ്പ്‌ലൈൻ</h2><p>24×7 അടിയന്തര സഹായ നമ്പറുകളും ക്ലബ്ബ് ഹെൽപ്പ്‌ഡെസ്കും</p></div>
+          <button class="btn btn-sm admin-only" style="background:rgba(255,255,255,0.22);color:#fff;" onclick="openHelplineModal()">+ നമ്പർ</button>
+        </div>
+        <div class="sos-grid">
+          <a class="sos-btn" href="tel:112"><span>112</span><small>പോലീസ് / SOS</small></a>
+          <a class="sos-btn" href="tel:108"><span>108</span><small>ആംബുലൻസ്</small></a>
+          <a class="sos-btn" href="tel:101"><span>101</span><small>ഫയർ ഫോഴ്സ്</small></a>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">📞 ആശ്രയം സഹായ നമ്പറുകൾ</div><button class="btn btn-primary btn-sm admin-only" onclick="openHelplineModal()">+ ചേർക്കുക</button></div>
+          ${all.map(h => `
+            <div class="item-card">
+              <div class="item-top"><div><div class="item-name">${esc(h.name)}</div><div class="item-sub">${esc(h.cat)} • <strong>${esc(h.phone)}</strong></div></div><span class="badge badge-green">${esc(h.phone)}</span></div>
+              <p style="font-size:12.5px;color:var(--text-soft);margin-top:6px;">${esc(h.details)}</p>
+              <div class="item-actions">
+                <a class="action-link call-link" href="tel:${esc(h.phone)}">📞 വിളിക്കുക</a>
+                ${!h.isDefault ? `<button class="btn btn-danger btn-sm admin-only" onclick="removeHelpline('${esc(h.id)}')">🗑️</button>` : ""}
+              </div>
+            </div>
+          `).join("")}
+        </div>`;
+    }
+    function openHelplineModal() {
+      openModal("🆘 ആശ്രയം — പുതിയ ഹെൽപ്പ്‌ലൈൻ", `<form onsubmit="saveHelplineForm(event)"><div class="form-group"><label>പേര് / സേവനം *</label><input type="text" id="hlName" required /></div><div class="form-group"><label>വിഭാഗം</label><input type="text" id="hlCat" value="ക്ലബ്ബ് ഹെൽപ്പ്‌ഡെസ്ക്" /></div><div class="form-group"><label>ഫോൺ നമ്പർ *</label><input type="tel" id="hlPhone" required /></div><div class="form-group"><label>വിവരണം</label><textarea id="hlDet" rows="2"></textarea></div><button type="submit" class="btn btn-primary btn-block">സേവ് ചെയ്യുക</button></form>`);
+    }
+    async function saveHelplineForm(e) {
+      e.preventDefault();
+      const obj = { id:"local-"+Date.now(), name:document.getElementById("hlName").value.trim(), cat:document.getElementById("hlCat").value.trim(), phone:document.getElementById("hlPhone").value.trim(), details:document.getElementById("hlDet").value.trim() };
+      state.helplines.unshift(obj); saveLS("jhk_helplines", state.helplines);
+      if (isAdmin) try { const { id, ...rest } = obj; await db.collection("helplines").add(rest); } catch {}
+      closeModal(); renderAshrayam(); showToast("ഹെൽപ്പ്‌ലൈൻ ചേർത്തു!");
+    }
+    async function removeHelpline(id) {
+      state.helplines = state.helplines.filter(x => x.id !== id); saveLS("jhk_helplines", state.helplines);
+      if (isAdmin && !id.startsWith("local-")) try { await db.collection("helplines").doc(id).delete(); } catch {}
+      renderAshrayam(); showToast("നീക്കം ചെയ്തു!");
+    }
+
+    // ==================== സ്പോർട്സ് ടൂർണമെന്റ് & ലൈവ് സ്കോറിംഗ് ====================
+    function setSportFilter(sp) { activeSportFilter = sp; document.body.setAttribute("data-sport", sp); renderTournaments(); }
+    function renderTournaments() {
+      const area = document.getElementById("sportsTournamentArea"); if (!area) return;
+      const list = (state.tournaments || []).filter(m => activeSportFilter === "all" || m.sport === activeSportFilter);
+      const activeM = (state.tournaments || []).find(m => m.id === activeMatchId);
+      const spBannerSvg = `<svg class="opt-hero-svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="rgba(255,255,255,0.16)" stroke="rgba(255,255,255,0.4)" stroke-width="2"/><text x="50" y="62" font-size="38" text-anchor="middle">${activeSportFilter==="cricket"?"🏏":activeSportFilter==="football"?"⚽":activeSportFilter==="volleyball"?"🏐":activeSportFilter==="badminton"?"🏸":activeSportFilter==="chess"?"♟️":activeSportFilter==="carrom"?"🎯":"🏆"}</text></svg>`;
+      let scorerHtml = "";
+      if (activeM) {
+        scorerHtml = `<div class="score-board"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><div><strong>${esc(activeM.tournamentName)}</strong><div style="font-size:12px;color:var(--muted);">${esc(activeM.teamA)} vs ${esc(activeM.teamB)} (${esc(activeM.customSport||activeM.sport)})</div></div><button class="btn btn-soft btn-sm" onclick="activeMatchId=null;clearInterval(footballTimer);footballTimer=null;pauseChessClock();renderTournaments()">അടയ്ക്കുക</button></div>`;
+        if (activeM.sport === "cricket") {
+          const c = activeM.cricket, inn = c.bat === "A" ? c.a : c.b, bName = c.bat === "A" ? activeM.teamA : activeM.teamB;
+          scorerHtml += `<div style="text-align:center;font-weight:700;">${esc(bName)} (${c.inn === 1 ? "1st Inn" : "2nd Inn · Target " + c.target})</div><div class="score-big">${inn.r}/${inn.w} <small style="font-size:14px;">(${Math.floor(inn.b/6)}.${inn.b%6} / ${c.overs} Ov)</small></div><div class="score-grid">${["0","1","2","3","4","6","WD","W"].map(ev => `<button class="btn ${ev==='W'?'btn-danger':(ev==='4'||ev==='6'?'btn-primary':'btn-outline')}" onclick="scoreCricket('${activeM.id}','${ev}')">${ev}</button>`).join("")}</div><div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;"><button class="btn btn-soft btn-sm" onclick="scoreCricketUndo('${activeM.id}')">-1 തിരുത്തുക</button>${c.inn === 1 ? `<button class="btn btn-navy btn-sm" onclick="switchInn('${activeM.id}')">2nd Innings തുടങ്ങുക</button>` : ""}<button class="btn btn-primary btn-sm" onclick="finishMatch('${activeM.id}')">മത്സരം പൂർത്തിയാക്കുക</button></div>`;
+        } else if (activeM.sport === "football") {
+          const fb = activeM.fb;
+          scorerHtml += `<div class="score-big">${fb.ga} - ${fb.gb} <small style="font-size:13px;">(${esc(fb.period)} · ${Math.floor(fb.sec/60)}:${String(fb.sec%60).padStart(2,"0")})</small></div><div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:8px;"><button class="btn btn-primary btn-sm" onclick="fbGoal('${activeM.id}','A',1)">+1 ${esc(activeM.teamA)}</button><button class="btn btn-outline btn-sm" onclick="fbGoal('${activeM.id}','A',-1)">-1 A</button><button class="btn btn-primary btn-sm" onclick="fbGoal('${activeM.id}','B',1)">+1 ${esc(activeM.teamB)}</button><button class="btn btn-outline btn-sm" onclick="fbGoal('${activeM.id}','B',-1)">-1 B</button><button class="btn btn-soft btn-sm" onclick="toggleFbClock('${activeM.id}')">${footballTimer ? "⏸ Pause" : "▶ Start Clock"}</button><button class="btn btn-navy btn-sm" onclick="finishMatch('${activeM.id}')">Full Time ✓</button></div>`;
+        } else if (activeM.sport === "volleyball" || activeM.sport === "badminton") {
+          const rk = activeM.rk;
+          scorerHtml += `<div class="score-big">${rk.ca} - ${rk.cb} <small style="font-size:13px;">(Sets: ${rk.sa}-${rk.sb})</small></div><div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:8px;"><button class="btn btn-primary btn-sm" onclick="rkPt('${activeM.id}','A',1)">+1 ${esc(activeM.teamA)}</button><button class="btn btn-outline btn-sm" onclick="rkPt('${activeM.id}','A',-1)">-1 A</button><button class="btn btn-primary btn-sm" onclick="rkPt('${activeM.id}','B',1)">+1 ${esc(activeM.teamB)}</button><button class="btn btn-outline btn-sm" onclick="rkPt('${activeM.id}','B',-1)">-1 B</button><button class="btn btn-navy btn-sm" onclick="rkNextSet('${activeM.id}')">Next Set</button><button class="btn btn-outline btn-sm" onclick="finishMatch('${activeM.id}')">Complete ✓</button></div>`;
+        } else if (activeM.sport === "chess") {
+          const ch = activeM.ch;
+          scorerHtml += `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center;"><button class="btn ${chessSide==='white'?'btn-primary':'btn-outline'}" onclick="chessTap('${activeM.id}','black')">⬜ ${esc(activeM.teamA)}<br/>${Math.floor(ch.ws/60)}:${String(ch.ws%60).padStart(2,"0")}</button><button class="btn ${chessSide==='black'?'btn-primary':'btn-navy'}" onclick="chessTap('${activeM.id}','white')">⬛ ${esc(activeM.teamB)}<br/>${Math.floor(ch.bs/60)}:${String(ch.bs%60).padStart(2,"0")}</button></div><div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:8px;"><button class="btn btn-soft btn-sm" onclick="pauseChessClock()">⏸ Clock Pause</button><button class="btn btn-primary btn-sm" onclick="setChessRes('${activeM.id}','1-0')">1-0</button><button class="btn btn-soft btn-sm" onclick="setChessRes('${activeM.id}','1/2-1/2')">½-½ Draw</button><button class="btn btn-primary btn-sm" onclick="setChessRes('${activeM.id}','0-1')">0-1</button></div>`;
+        } else {
+          const ot = activeM.ot;
+          scorerHtml += `<div class="score-big">${ot.a} - ${ot.b}</div><div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:8px;"><button class="btn btn-primary btn-sm" onclick="otPt('${activeM.id}','A',1)">+1 ${esc(activeM.teamA)}</button><button class="btn btn-outline btn-sm" onclick="otPt('${activeM.id}','A',-1)">-1 A</button><button class="btn btn-primary btn-sm" onclick="otPt('${activeM.id}','B',1)">+1 ${esc(activeM.teamB)}</button><button class="btn btn-outline btn-sm" onclick="otPt('${activeM.id}','B',-1)">-1 B</button><button class="btn btn-outline btn-sm" onclick="otPt('${activeM.id}','A',3)">+3 Queen/Bonus A</button><button class="btn btn-outline btn-sm" onclick="otPt('${activeM.id}','B',3)">+3 Queen/Bonus B</button><button class="btn btn-navy btn-sm" onclick="finishMatch('${activeM.id}')">Complete ✓</button></div>`;
+        }
+        scorerHtml += `</div>`;
+      }
+      const standings = {};
+      list.filter(m=>m.status==="completed").forEach(m=>{ [m.teamA,m.teamB].forEach(t=>{ if(!standings[t]) standings[t]={p:0,w:0,pts:0}; standings[t].p++; }); if(m.winner===m.teamA){standings[m.teamA].w++;standings[m.teamA].pts+=2;} else if(m.winner===m.teamB){standings[m.teamB].w++;standings[m.teamB].pts+=2;} else{standings[m.teamA].pts+=1;standings[m.teamB].pts+=1;} });
+      const tableRows = Object.entries(standings).sort((a,b)=>b[1].pts-a[1].pts);
+      area.innerHTML = `
+        <div class="opt-hero sports"><div><h2>🏆 സ്പോർട്സ് ടൂർണമെന്റ് & സ്കോറിംഗ്</h2><p>ക്രിക്കറ്റ്, ഫുട്ബോൾ, വോളിബോൾ, ബാഡ്മിന്റൺ, ചെസ്സ്, കാരംസ്, മറ്റുള്ളവ</p></div>${spBannerSvg}</div>
+        <div class="pill-tabs">${SPORT_OPTS.map(o => `<button class="pill-tab ${activeSportFilter===o.id?'active':''}" onclick="setSportFilter('${o.id}')">${o.label}</button>`).join("")}</div>
+        ${scorerHtml}
+        <div class="card">
+          <div class="card-header"><div class="card-title">🏆 ടൂർണമെന്റ് മത്സരങ്ങൾ (${list.length})</div><button class="btn btn-primary btn-sm" onclick="openMatchModal()">+ പുതിയ ടൂർണമെന്റ്</button></div>
+          ${!list.length ? `<div class="empty-state">മത്സരങ്ങളൊന്നുമില്ല. "+ പുതിയ ടൂർണമെന്റ്" വഴി സ്കോറിംഗ് തുടങ്ങാം!</div>` : list.map(m => `
+            <div class="item-card">
+              <div class="item-top"><div><div class="item-name">${esc(m.teamA)} vs ${esc(m.teamB)}</div><div class="item-sub">${esc(m.tournamentName)} • ${esc(m.customSport||m.sport)} ${m.winner ? "• 🏆 " + esc(m.winner) : ""}</div></div><span class="badge ${m.status==='completed'?'badge-green':'badge-gold'}">${m.status==='completed'?'പൂർത്തിയായി':'LIVE'}</span></div>
+              <div class="item-actions"><button class="btn btn-primary btn-sm" onclick="activeMatchId='${esc(m.id)}';renderTournaments()">📊 സ്കോറിംഗ് തുറക്കുക</button><button class="btn btn-danger btn-sm admin-only" onclick="removeTournament('${esc(m.id)}')">🗑️</button></div>
+            </div>
+          `).join("")}
+        </div>
+        ${tableRows.length ? `<div class="card"><div class="card-title" style="margin-bottom:8px;">🏅 പോയിന്റ് പട്ടിക</div>${tableRows.map(([team,st],idx)=>`<div style="display:flex;justify-content:space-between;padding:7px 4px;border-bottom:1px dashed var(--border);font-size:13px;"><span>${idx+1}. <strong>${esc(team)}</strong></span><span>കളികൾ: ${st.p} · ജയം: ${st.w} · <strong>${st.pts} pts</strong></span></div>`).join("")}</div>` : ""}`;
+    }
+    function openMatchModal() {
+      openModal("🏆 പുതിയ ടൂർണമെന്റ് മത്സരം", `<form onsubmit="createMatchForm(event)">
+        <div class="form-group"><label>ടൂർണമെന്റ് പേര് *</label><input type="text" id="mtName" value="ജനഹൃദയ ടൂർണമെന്റ് 2026" required /></div>
+        <div class="form-group"><label>ഗെയിം</label><select id="mtSport" onchange="document.getElementById('mtCustomGrp').style.display=this.value==='other'?'block':'none'">${SPORT_OPTS.filter(s=>s.id!=='all').map(s=>`<option value="${s.id}">${s.label}</option>`).join("")}</select></div>
+        <div class="form-group" id="mtCustomGrp" style="display:none;"><label>മറ്റ് ഗെയിമിന്റെ പേര്</label><input type="text" id="mtCustom" placeholder="ഉദാ: കബഡി / ടഗ് ഓഫ് വാർ" /></div>
+        <div class="form-group"><label>ടീം / താരം A *</label><input type="text" id="mtA" required /></div>
+        <div class="form-group"><label>ടീം / താരം B *</label><input type="text" id="mtB" required /></div>
+        <div class="form-group"><label>ക്രിക്കറ്റ് ഓവർ / ടാർഗെറ്റ്</label><input type="number" id="mtOvers" value="6" /></div>
+        <button type="submit" class="btn btn-primary btn-block">മത്സരം ആരംഭിക്കുക</button>
+      </form>`);
+    }
+    async function createMatchForm(e) {
+      e.preventDefault();
+      const sp = document.getElementById("mtSport").value, customSp = sp==="other" ? (document.getElementById("mtCustom").value.trim()||"മറ്റുള്ളവ") : "";
+      const obj = { id:"local-"+Date.now(), tournamentName:document.getElementById("mtName").value.trim(), sport:sp, customSport:customSp, teamA:document.getElementById("mtA").value.trim(), teamB:document.getElementById("mtB").value.trim(), status:"live", winner:"", createdAt:Date.now(), cricket:{ overs:Number(document.getElementById("mtOvers").value)||6, bat:"A", inn:1, target:0, a:{r:0,w:0,b:0}, b:{r:0,w:0,b:0} }, fb:{ ga:0,gb:0,sec:0,period:"1st Half" }, rk:{ ca:0,cb:0,sa:0,sb:0 }, ch:{ ws:600,bs:600,res:"" }, ot:{ a:0,b:0 } };
+      state.tournaments.unshift(obj); saveLS("jhk_tournaments", state.tournaments);
+      if (isAdmin) try { const { id, ...rest } = obj; await db.collection("tournaments").add(rest); } catch {}
+      activeMatchId = obj.id; setSportFilter(sp); closeModal(); showToast("മത്സരം ആരംഭിച്ചു!");
+    }
+    function persistTourney(m) {
+      saveLS("jhk_tournaments", state.tournaments);
+      if (isAdmin && !m.id.startsWith("local-")) { const { id, ...rest } = m; db.collection("tournaments").doc(id).set(rest, { merge:true }).catch(()=>{}); }
+      renderTournaments();
+    }
+    function scoreCricket(id, ev) { const m=state.tournaments.find(x=>x.id===id); if(!m) return; const inn=m.cricket.bat==="A"?m.cricket.a:m.cricket.b; if(ev==="WD") inn.r+=1; else if(ev==="W"){inn.w=Math.min(10,inn.w+1);inn.b+=1;} else{inn.r+=Number(ev);inn.b+=1;} persistTourney(m); }
+    function scoreCricketUndo(id) { const m=state.tournaments.find(x=>x.id===id); if(!m) return; const inn=m.cricket.bat==="A"?m.cricket.a:m.cricket.b; inn.r=Math.max(0,inn.r-1); if(inn.b>0) inn.b--; persistTourney(m); }
+    function switchInn(id) { const m=state.tournaments.find(x=>x.id===id); if(!m) return; m.cricket.target=(m.cricket.bat==="A"?m.cricket.a.r:m.cricket.b.r)+1; m.cricket.bat=m.cricket.bat==="A"?"B":"A"; m.cricket.inn=2; persistTourney(m); }
+    function fbGoal(id, t, d) { const m=state.tournaments.find(x=>x.id===id); if(!m) return; if(t==="A") m.fb.ga=Math.max(0,m.fb.ga+d); else m.fb.gb=Math.max(0,m.fb.gb+d); persistTourney(m); }
+    function toggleFbClock(id) { if(footballTimer){ clearInterval(footballTimer); footballTimer=null; renderTournaments(); return; } footballTimer=setInterval(()=>{ const m=state.tournaments.find(x=>x.id===id); if(m){ m.fb.sec++; persistTourney(m); } },1000); renderTournaments(); }
+    function rkPt(id, t, d) { const m=state.tournaments.find(x=>x.id===id); if(!m) return; if(t==="A") m.rk.ca=Math.max(0,m.rk.ca+d); else m.rk.cb=Math.max(0,m.rk.cb+d); persistTourney(m); }
+    function rkNextSet(id) { const m=state.tournaments.find(x=>x.id===id); if(!m) return; if(m.rk.ca>m.rk.cb) m.rk.sa++; else if(m.rk.cb>m.rk.ca) m.rk.sb++; m.rk.ca=0; m.rk.cb=0; persistTourney(m); }
+    function chessTap(id, nextSide) { chessSide=nextSide; if(chessTimer) clearInterval(chessTimer); chessTimer=setInterval(()=>{ const m=state.tournaments.find(x=>x.id===id); if(!m||m.status==="completed"){pauseChessClock();return;} if(chessSide==="white") m.ch.ws=Math.max(0,m.ch.ws-1); else if(chessSide==="black") m.ch.bs=Math.max(0,m.ch.bs-1); persistTourney(m); },1000); renderTournaments(); }
+    function pauseChessClock() { clearInterval(chessTimer); chessTimer=null; chessSide="none"; renderTournaments(); }
+    function setChessRes(id, r) { pauseChessClock(); const m=state.tournaments.find(x=>x.id===id); if(!m) return; m.ch.res=r; m.status="completed"; m.winner=r==="1-0"?m.teamA:(r==="0-1"?m.teamB:"Draw"); persistTourney(m); }
+    function otPt(id, t, d) { const m=state.tournaments.find(x=>x.id===id); if(!m) return; if(t==="A") m.ot.a=Math.max(0,m.ot.a+d); else m.ot.b=Math.max(0,m.ot.b+d); persistTourney(m); }
+    function finishMatch(id) { const m=state.tournaments.find(x=>x.id===id); if(!m) return; clearInterval(footballTimer); footballTimer=null; pauseChessClock(); let w="Draw"; if(m.sport==="cricket") w=m.cricket.a.r>m.cricket.b.r?m.teamA:(m.cricket.b.r>m.cricket.a.r?m.teamB:"Draw"); else if(m.sport==="football") w=m.fb.ga>m.fb.gb?m.teamA:(m.fb.gb>m.fb.ga?m.teamB:"Draw"); else if(m.sport==="volleyball"||m.sport==="badminton") w=m.rk.sa>m.rk.sb?m.teamA:(m.rk.sb>m.rk.sa?m.teamB:"Draw"); else w=m.ot.a>m.ot.b?m.teamA:(m.ot.b>m.ot.a?m.teamB:"Draw"); m.status="completed"; m.winner=w; persistTourney(m); showToast("🏆 വിജയി: " + w); }
+    async function removeTournament(id) { state.tournaments=state.tournaments.filter(x=>x.id!==id); saveLS("jhk_tournaments", state.tournaments); if(isAdmin&&!id.startsWith("local-")) try{await db.collection("tournaments").doc(id).delete();}catch{} renderTournaments(); showToast("നീക്കം ചെയ്തു!"); }
+
     initApp();
   </script>
 </body>
 </html>
-```
