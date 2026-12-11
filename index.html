@@ -57753,8 +57753,8 @@ function subscribeCollection(colName, onData) {
 	try {
 		return onSnapshot(collection(db, colName), (snap) => {
 			onData(snap.docs.map((d) => ({
-				id: d.id,
-				...d.data()
+				...d.data(),
+				id: d.id
 			})));
 		}, () => {});
 	} catch {
@@ -57776,11 +57776,13 @@ async function upsertRemoteDoc(colName, id, payload) {
 	const { db } = getFirebase();
 	if (!db) return null;
 	try {
+		const cleanPayload = { ...payload };
+		delete cleanPayload.id;
 		if (id && !id.startsWith("local-") && !id.startsWith("seed-")) {
-			await setDoc(doc(db, colName, id), payload, { merge: true });
+			await setDoc(doc(db, colName, id), cleanPayload, { merge: true });
 			return id;
 		}
-		return (await addDoc(collection(db, colName), payload)).id;
+		return (await addDoc(collection(db, colName), cleanPayload)).id;
 	} catch {
 		return null;
 	}
@@ -68705,7 +68707,7 @@ var SPORT_LABELS = {
 	carrom: "ക്യാരംസ്",
 	other: "മറ്റു കായിക ഇനങ്ങൾ"
 };
-function ClubSectionsView({ tab, state, onAddMemberWithDupCheck, onDeleteMember, onAddCommitteeWithDupCheck, onDeleteCommittee, onAddSponsorWithDupCheck, onAddBook, onAddBulkBooks, onToggleIssueBook, onAddNotice, onDeleteNotice, onAddQuote, onAddMatch, onUpdateMatch, onDeleteMatch, onAddSectionActivity, onDeleteSectionActivity, onAddGalleryItem, onDeleteGalleryItem, onAddSocialPost, onLikeSocialPost, onDeleteSocialPost, onAddHelpline, onDeleteHelpline, onAddAcademy, onDeleteAcademy, onAddPatientRecord, onUpdateSettings, onSelectTheme, academicOpportunities = [], applications = [], onAddAcademicOpportunity, onDeleteAcademicOpportunity, onSubmitApplication, onOpenJobsHub, onOpenHealthHub, isAdmin, onRequireAdmin }) {
+function ClubSectionsView({ tab, state, onAddMemberWithDupCheck, onDeleteMember, onAddCommitteeWithDupCheck, onUpdateCommittee, onDeleteCommittee, onAddSponsorWithDupCheck, onAddBook, onAddBulkBooks, onToggleIssueBook, onAddNotice, onDeleteNotice, onAddQuote, onAddMatch, onUpdateMatch, onDeleteMatch, onAddSectionActivity, onDeleteSectionActivity, onAddGalleryItem, onDeleteGalleryItem, onAddSocialPost, onLikeSocialPost, onDeleteSocialPost, onAddHelpline, onDeleteHelpline, onAddAcademy, onDeleteAcademy, onAddPatientRecord, onUpdateSettings, onSelectTheme, academicOpportunities = [], applications = [], onAddAcademicOpportunity, onDeleteAcademicOpportunity, onSubmitApplication, onOpenJobsHub, onOpenHealthHub, isAdmin, onRequireAdmin }) {
 	const [mName, setMName] = (0, import_react.useState)("");
 	const [mBlood, setMBlood] = (0, import_react.useState)("");
 	const [mPhone, setMPhone] = (0, import_react.useState)("");
@@ -68714,6 +68716,11 @@ function ClubSectionsView({ tab, state, onAddMemberWithDupCheck, onDeleteMember,
 	const [cName, setCName] = (0, import_react.useState)("");
 	const [cRole, setCRole] = (0, import_react.useState)("പ്രസിഡന്റ്");
 	const [cPhone, setCPhone] = (0, import_react.useState)("");
+	const [editingComId, setEditingComId] = (0, import_react.useState)(null);
+	const [editComName, setEditComName] = (0, import_react.useState)("");
+	const [editComRole, setEditComRole] = (0, import_react.useState)("");
+	const [editComPhone, setEditComPhone] = (0, import_react.useState)("");
+	const [confirmDeleteComId, setConfirmDeleteComId] = (0, import_react.useState)(null);
 	const [spName, setSpName] = (0, import_react.useState)("");
 	const [spTier, setSpTier] = (0, import_react.useState)("Main Sponsor");
 	const [libStatusFilter, setLibStatusFilter] = (0, import_react.useState)("all");
@@ -68837,7 +68844,7 @@ function ClubSectionsView({ tab, state, onAddMemberWithDupCheck, onDeleteMember,
 						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Award, { className: "w-6 h-6 text-emerald-600 dark:text-emerald-400 shrink-0" }), "മെയിൻ പാനൽ — ഭരണസമിതി ഭാരവാഹികൾ"]
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 						className: "text-sm text-slate-600 dark:text-slate-400 mt-1",
-						children: isAdmin ? "പ്രസിഡന്റ്, സെക്രട്ടറി, ട്രഷറർ & മറ്റ് പ്രധാന ഭാരവാഹികളെ ഇവിടെ ചേർക്കാം. പേര് ഇരട്ടിപ്പ് പരിശോധന ലഭ്യമാണ്." : "ക്ലബ്ബ് മെയിൻ പാനലിലെ ഭാരവാഹികളെ ഇവിടെ കാണാം. പുതിയ ഭാരവാഹികളെ ചേർക്കാൻ അഡ്മിൻ ലോഗിൻ ചെയ്യുക."
+						children: isAdmin ? "പ്രസിഡന്റ്, സെക്രട്ടറി, ട്രഷറർ & മറ്റ് പ്രധാന ഭാരവാഹികളെ ഇവിടെ ചേർക്കാം. ഭാരവാഹികൾ ക്ലൗഡിലും ലോക്കലായും സുരക്ഷിതമായി സേവ് ചെയ്യപ്പെടും — പുതിയ അപ്ഡേറ്റുകളിൽ നഷ്ടപ്പെടില്ല." : "ക്ലബ്ബ് മെയിൻ പാനലിലെ ഭാരവാഹികളെ ഇവിടെ കാണാം. പുതിയ ഭാരവാഹികളെ ചേർക്കാൻ അഡ്മിൻ ലോഗിൻ ചെയ്യുക."
 					})] }), !isAdmin && onRequireAdmin && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 						type: "button",
 						onClick: onRequireAdmin,
@@ -68849,12 +68856,13 @@ function ClubSectionsView({ tab, state, onAddMemberWithDupCheck, onDeleteMember,
 					onSubmit: (e) => {
 						e.preventDefault();
 						if (!cName.trim()) return;
+						const nextOrder = state.committee.reduce((max, x) => Math.max(max, x.order || 0), 0) + 1;
 						onAddCommitteeWithDupCheck({
-							id: `local-com-${Date.now()}`,
+							id: `com-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
 							name: cName.trim(),
 							role: cRole.trim() || "ഭാരവാഹി",
 							phone: cPhone.trim(),
-							order: state.committee.length + 1
+							order: nextOrder
 						});
 						setCName("");
 						setCPhone("");
@@ -68934,33 +68942,128 @@ function ClubSectionsView({ tab, state, onAddMemberWithDupCheck, onDeleteMember,
 					})]
 				}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 					className: "grid grid-cols-1 md:grid-cols-3 gap-4",
-					children: sortedCommittee.map((c) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 flex items-center justify-between gap-3",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "min-w-0",
-							children: [
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-									className: "text-xs font-semibold text-emerald-600 dark:text-emerald-400",
-									children: c.role
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-									className: "text-base font-bold text-slate-900 dark:text-white mt-0.5 truncate",
-									children: c.name
-								}),
-								c.phone && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("a", {
-									href: `tel:${c.phone}`,
-									className: "inline-flex items-center gap-1 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-emerald-600 mt-1",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Phone, { className: "w-3 h-3" }), c.phone]
-								})
-							]
-						}), isAdmin && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-							type: "button",
-							onClick: () => onDeleteCommittee(c.id),
-							className: "p-1.5 text-slate-400 hover:text-rose-600 cursor-pointer shrink-0",
-							"aria-label": "Delete",
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Trash2, { className: "w-4 h-4" })
-						})]
-					}, c.id))
+					children: sortedCommittee.map((c) => {
+						const isEditing = editingComId === c.id;
+						const isConfirmingDel = confirmDeleteComId === c.id;
+						return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							className: "rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 flex flex-col justify-between gap-3",
+							children: isEditing ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
+								onSubmit: (e) => {
+									e.preventDefault();
+									if (!editComName.trim()) return;
+									onUpdateCommittee?.({
+										...c,
+										name: editComName.trim(),
+										role: editComRole.trim() || c.role,
+										phone: editComPhone.trim()
+									});
+									setEditingComId(null);
+								},
+								className: "space-y-2",
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+										type: "text",
+										required: true,
+										value: editComName,
+										onChange: (e) => setEditComName(e.target.value),
+										placeholder: "പേര് *",
+										className: "w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-1.5 text-sm"
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+										type: "text",
+										list: "main-panel-roles",
+										value: editComRole,
+										onChange: (e) => setEditComRole(e.target.value),
+										placeholder: "സ്ഥാനം",
+										className: "w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-1.5 text-xs"
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+										type: "tel",
+										value: editComPhone,
+										onChange: (e) => setEditComPhone(e.target.value),
+										placeholder: "ഫോൺ നമ്പർ",
+										className: "w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-1.5 text-xs"
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "flex items-center gap-2 pt-1",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+											type: "submit",
+											className: "inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-600 text-white cursor-pointer",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Check, { className: "w-3.5 h-3.5" }), "സേവ്"]
+										}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+											type: "button",
+											onClick: () => setEditingComId(null),
+											className: "inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 cursor-pointer",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(X$1, { className: "w-3.5 h-3.5" }), "റദ്ദാക്കുക"]
+										})]
+									})
+								]
+							}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "flex items-start justify-between gap-3",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "min-w-0",
+									children: [
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+											className: "text-xs font-semibold text-emerald-600 dark:text-emerald-400",
+											children: c.role
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+											className: "text-base font-bold text-slate-900 dark:text-white mt-0.5 truncate",
+											children: c.name
+										}),
+										c.phone && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("a", {
+											href: `tel:${c.phone}`,
+											className: "inline-flex items-center gap-1 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-emerald-600 mt-1",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Phone, { className: "w-3 h-3" }), c.phone]
+										})
+									]
+								}), isAdmin && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "flex items-center gap-1 shrink-0",
+									children: [onUpdateCommittee && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										type: "button",
+										onClick: () => {
+											setEditingComId(c.id);
+											setEditComName(c.name);
+											setEditComRole(c.role);
+											setEditComPhone(c.phone || "");
+											setConfirmDeleteComId(null);
+										},
+										className: "p-1.5 text-slate-400 hover:text-emerald-600 cursor-pointer",
+										"aria-label": "Edit office bearer",
+										children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PenLine, { className: "w-4 h-4" })
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										type: "button",
+										onClick: () => setConfirmDeleteComId(isConfirmingDel ? null : c.id),
+										className: "p-1.5 text-slate-400 hover:text-rose-600 cursor-pointer",
+										"aria-label": "Delete",
+										children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Trash2, { className: "w-4 h-4" })
+									})]
+								})]
+							}), isAdmin && isConfirmingDel && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "pt-2 border-t border-rose-200 dark:border-rose-800/40 flex items-center justify-between gap-2 text-xs",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "font-semibold text-rose-600 dark:text-rose-400",
+									children: "നീക്കം ചെയ്യണോ?"
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "flex items-center gap-1.5",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										type: "button",
+										onClick: () => {
+											onDeleteCommittee(c.id);
+											setConfirmDeleteComId(null);
+										},
+										className: "px-2.5 py-1 rounded-md font-semibold bg-rose-600 text-white cursor-pointer",
+										children: "അതെ"
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										type: "button",
+										onClick: () => setConfirmDeleteComId(null),
+										className: "px-2.5 py-1 rounded-md font-semibold border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 cursor-pointer",
+										children: "വേണ്ട"
+									})]
+								})]
+							})] })
+						}, c.id);
+					})
 				})
 			]
 		});
@@ -73066,6 +73169,7 @@ function ClubUnifiedPageView(props) {
 		onAddMemberWithDupCheck: props.onAddMemberWithDupCheck,
 		onDeleteMember: props.onDeleteMember,
 		onAddCommitteeWithDupCheck: props.onAddCommitteeWithDupCheck,
+		onUpdateCommittee: props.onUpdateCommittee,
 		onDeleteCommittee: props.onDeleteCommittee,
 		onAddSponsorWithDupCheck: props.onAddSponsorWithDupCheck,
 		onAddBook: props.onAddBook,
@@ -78029,6 +78133,40 @@ var LS_STATE_KEY = "jhk_club_state_v2";
 var LS_LANG_KEY = "jhk_app_lang";
 var LS_DESKTOP_KEY = "jhk_desktop_view_v2";
 var LS_SEED_CLEANED_KEY = "jhk_seed_cleaned_v4";
+var LS_DELETED_COMMITTEE_KEY = "jhk_deleted_committee_v1";
+function getDeletedCommitteeIds() {
+	try {
+		const raw = localStorage.getItem(LS_DELETED_COMMITTEE_KEY);
+		const parsed = raw ? JSON.parse(raw) : [];
+		return new Set(Array.isArray(parsed) ? parsed.filter((x) => typeof x === "string") : []);
+	} catch {
+		return /* @__PURE__ */ new Set();
+	}
+}
+function saveDeletedCommitteeIds(ids) {
+	try {
+		localStorage.setItem(LS_DELETED_COMMITTEE_KEY, JSON.stringify([...ids]));
+	} catch {}
+}
+function mergeCommitteeLists(localList, remoteList, deletedIds) {
+	const byId = /* @__PURE__ */ new Map();
+	const normalizeSig = (c) => `${(c.name || "").trim().toLowerCase()}::${(c.role || "").trim().toLowerCase()}`;
+	const seenSigs = /* @__PURE__ */ new Set();
+	for (const item of remoteList) {
+		if (!item || !item.id || deletedIds.has(item.id)) continue;
+		byId.set(item.id, item);
+		seenSigs.add(normalizeSig(item));
+	}
+	for (const item of localList) {
+		if (!item || !item.id || deletedIds.has(item.id)) continue;
+		if (byId.has(item.id)) continue;
+		const sig = normalizeSig(item);
+		if (item.id.startsWith("local-") && seenSigs.has(sig)) continue;
+		byId.set(item.id, item);
+		seenSigs.add(sig);
+	}
+	return Array.from(byId.values()).sort((a, b) => (a.order || 0) - (b.order || 0));
+}
 function loadSavedState() {
 	try {
 		const raw = localStorage.getItem(LS_STATE_KEY);
@@ -78090,6 +78228,7 @@ function loadSavedState() {
 			parsedSettings.established = DEFAULT_SETTINGS.established;
 		}
 		if (shouldStripSeed && parsedSettings.phone === "9447001001") parsedSettings.phone = "";
+		const deletedComIds = getDeletedCommitteeIds();
 		const cleanedState = {
 			...INITIAL_STATE,
 			...parsed,
@@ -78097,7 +78236,7 @@ function loadSavedState() {
 				"com-1",
 				"com-2",
 				"com-3"
-			])),
+			])).filter((c) => !deletedComIds.has(c.id)),
 			members: stripByIds(parsed.members, /* @__PURE__ */ new Set([
 				"mem-1",
 				"mem-2",
@@ -78207,6 +78346,8 @@ function App() {
 	const [copiedHtmlDone, setCopiedHtmlDone] = (0, import_react.useState)(false);
 	const [manualCopyHtml, setManualCopyHtml] = (0, import_react.useState)(null);
 	const [adminUser, setAdminUser] = (0, import_react.useState)(null);
+	const [remoteSyncReady, setRemoteSyncReady] = (0, import_react.useState)(false);
+	const lastSyncedCommitteeSigRef = (0, import_react.useRef)("");
 	const [authModalOpen, setAuthModalOpen] = (0, import_react.useState)(false);
 	const [emailInput, setEmailInput] = (0, import_react.useState)("");
 	const [passInput, setPassInput] = (0, import_react.useState)("");
@@ -78277,17 +78418,39 @@ function App() {
 	(0, import_react.useEffect)(() => {
 		const unsubAuth = subscribeAuth((u) => setAdminUser(u));
 		const unsubSettings = subscribeSettingsDoc((remote) => {
-			const cleaned = { ...remote };
+			const rawRemote = { ...remote };
+			const remoteCommitteeBackup = Array.isArray(rawRemote.committeePanelBackup) ? rawRemote.committeePanelBackup : [];
+			const remoteDeletedIds = Array.isArray(rawRemote.committeeDeletedIds) ? rawRemote.committeeDeletedIds.filter((x) => typeof x === "string") : [];
+			delete rawRemote.committeePanelBackup;
+			delete rawRemote.committeeDeletedIds;
+			if (remoteDeletedIds.length > 0) {
+				const mergedDel = getDeletedCommitteeIds();
+				remoteDeletedIds.forEach((id) => mergedDel.add(id));
+				saveDeletedCommitteeIds(mergedDel);
+			}
+			const cleaned = rawRemote;
 			if (cleaned.updateVersionCode === 17 && cleaned.updateVersionName === "2.2.0") {
 				delete cleaned.updateVersionCode;
 				delete cleaned.updateVersionName;
 			}
+			const deletedSet = getDeletedCommitteeIds();
 			setState((prev) => ({
 				...prev,
+				committee: remoteCommitteeBackup.length > 0 ? mergeCommitteeLists(prev.committee, remoteCommitteeBackup, deletedSet) : prev.committee.filter((c) => !deletedSet.has(c.id)),
 				settings: {
 					...prev.settings,
 					...cleaned
 				}
+			}));
+			setRemoteSyncReady(true);
+		});
+		const fallbackReadyTimer = window.setTimeout(() => setRemoteSyncReady(true), 1500);
+		const unsubCommittee = subscribeCollection("committee", (rows) => {
+			if (rows.length === 0) return;
+			const deletedSet = getDeletedCommitteeIds();
+			setState((prev) => ({
+				...prev,
+				committee: mergeCommitteeLists(prev.committee, rows, deletedSet)
 			}));
 		});
 		const unsubWings = subscribeCollection("wings", (rows) => {
@@ -78303,12 +78466,47 @@ function App() {
 			}));
 		});
 		return () => {
+			window.clearTimeout(fallbackReadyTimer);
 			unsubAuth();
 			unsubSettings();
+			unsubCommittee();
 			unsubWings();
 			unsubMembers();
 		};
 	}, []);
+	(0, import_react.useEffect)(() => {
+		if (!adminUser || !remoteSyncReady) return;
+		if (state.committee.length === 0) return;
+		const hasLegacyLocalIds = state.committee.some((c) => c.id.startsWith("local-"));
+		const normalized = hasLegacyLocalIds ? state.committee.map((c) => c.id.startsWith("local-") ? {
+			...c,
+			id: c.id.replace(/^local-/, "")
+		} : c) : state.committee;
+		if (hasLegacyLocalIds) {
+			setState((prev) => ({
+				...prev,
+				committee: prev.committee.map((c) => c.id.startsWith("local-") ? {
+					...c,
+					id: c.id.replace(/^local-/, "")
+				} : c)
+			}));
+			return;
+		}
+		const sig = JSON.stringify(normalized);
+		if (sig === lastSyncedCommitteeSigRef.current) return;
+		lastSyncedCommitteeSigRef.current = sig;
+		normalized.forEach((c) => {
+			upsertRemoteDoc("committee", c.id, { ...c });
+		});
+		saveRemoteSettings({
+			committeePanelBackup: normalized,
+			committeeDeletedIds: [...getDeletedCommitteeIds()]
+		});
+	}, [
+		adminUser,
+		remoteSyncReady,
+		state.committee
+	]);
 	const allSpecialDays = (0, import_react.useMemo)(() => [...state.customSpecialDays, ...BUILTIN_SPECIAL_DAYS], [state.customSpecialDays]);
 	const todaySpecialDays = (0, import_react.useMemo)(() => {
 		const now = /* @__PURE__ */ new Date();
@@ -78463,6 +78661,66 @@ function App() {
 		});
 		else onProceed();
 	};
+	const handleAddCommittee = (c) => requireAdmin(() => {
+		withDuplicateCheck(c.name, () => {
+			const cleanId = c.id.startsWith("local-") ? c.id.replace(/^local-/, "") : c.id;
+			const record = {
+				...c,
+				id: cleanId
+			};
+			const delSet = getDeletedCommitteeIds();
+			if (delSet.has(record.id)) {
+				delSet.delete(record.id);
+				saveDeletedCommitteeIds(delSet);
+			}
+			setState((prev) => {
+				const nextCommittee = [...prev.committee, record];
+				upsertRemoteDoc("committee", record.id, { ...record });
+				saveRemoteSettings({
+					committeePanelBackup: nextCommittee,
+					committeeDeletedIds: [...delSet]
+				});
+				return {
+					...prev,
+					committee: nextCommittee
+				};
+			});
+			showToast(`${record.name} ഭരണസമിതിയിൽ ചേർത്തു!`);
+		});
+	});
+	const handleUpdateCommittee = (c) => requireAdmin(() => {
+		setState((prev) => {
+			const nextCommittee = prev.committee.map((item) => item.id === c.id ? c : item);
+			upsertRemoteDoc("committee", c.id, { ...c });
+			saveRemoteSettings({
+				committeePanelBackup: nextCommittee,
+				committeeDeletedIds: [...getDeletedCommitteeIds()]
+			});
+			return {
+				...prev,
+				committee: nextCommittee
+			};
+		});
+		showToast(`${c.name} വിവരങ്ങൾ അപ്‌ഡേറ്റ് ചെയ്തു!`);
+	});
+	const handleDeleteCommittee = (id) => requireAdmin(() => {
+		const delSet = getDeletedCommitteeIds();
+		delSet.add(id);
+		saveDeletedCommitteeIds(delSet);
+		setState((prev) => {
+			const nextCommittee = prev.committee.filter((c) => c.id !== id);
+			deleteRemoteDoc("committee", id);
+			saveRemoteSettings({
+				committeePanelBackup: nextCommittee,
+				committeeDeletedIds: [...delSet]
+			});
+			return {
+				...prev,
+				committee: nextCommittee
+			};
+		});
+		showToast("ഭാരവാഹിയെ മെയിൻ പാനലിൽ നിന്ന് നീക്കം ചെയ്തു.");
+	});
 	const unreadCount = state.notifications.filter((n) => !n.read).length;
 	const navItems = [
 		{
@@ -79008,21 +79266,9 @@ function App() {
 									members: prev.members.filter((m) => m.id !== id)
 								}));
 							}),
-							onAddCommitteeWithDupCheck: (c) => requireAdmin(() => {
-								withDuplicateCheck(c.name, () => {
-									setState((prev) => ({
-										...prev,
-										committee: [...prev.committee, c]
-									}));
-									showToast(`${c.name} ഭരണസമിതിയിൽ ചേർത്തു!`);
-								});
-							}),
-							onDeleteCommittee: (id) => requireAdmin(() => {
-								setState((prev) => ({
-									...prev,
-									committee: prev.committee.filter((c) => c.id !== id)
-								}));
-							}),
+							onAddCommitteeWithDupCheck: handleAddCommittee,
+							onUpdateCommittee: handleUpdateCommittee,
+							onDeleteCommittee: handleDeleteCommittee,
 							onAddSponsorWithDupCheck: (s) => requireAdmin(() => {
 								withDuplicateCheck(s.name, () => {
 									setState((prev) => ({
@@ -79228,6 +79474,7 @@ function App() {
 										...updates
 									}
 								}));
+								saveRemoteSettings(updates);
 								showToast("സെറ്റിംഗ്സ് സേവ് ചെയ്തു!");
 							}),
 							onSelectTheme: (themeId) => {
@@ -79697,21 +79944,9 @@ function App() {
 									members: prev.members.filter((m) => m.id !== id)
 								}));
 							}),
-							onAddCommitteeWithDupCheck: (c) => requireAdmin(() => {
-								withDuplicateCheck(c.name, () => {
-									setState((prev) => ({
-										...prev,
-										committee: [...prev.committee, c]
-									}));
-									showToast(`${c.name} ഭരണസമിതിയിൽ ചേർത്തു!`);
-								});
-							}),
-							onDeleteCommittee: (id) => requireAdmin(() => {
-								setState((prev) => ({
-									...prev,
-									committee: prev.committee.filter((c) => c.id !== id)
-								}));
-							}),
+							onAddCommitteeWithDupCheck: handleAddCommittee,
+							onUpdateCommittee: handleUpdateCommittee,
+							onDeleteCommittee: handleDeleteCommittee,
 							onAddSponsorWithDupCheck: (s) => requireAdmin(() => {
 								withDuplicateCheck(s.name, () => {
 									setState((prev) => ({
@@ -79917,6 +80152,7 @@ function App() {
 										...updates
 									}
 								}));
+								saveRemoteSettings(updates);
 								showToast("സെറ്റിംഗ്സ് സേവ് ചെയ്തു!");
 							}),
 							onSelectTheme: (themeId) => {
